@@ -3,9 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SBK บันทึกเหตุการณ์ประจำวัน v14 | Daily Log</title>
+<title>SBK บันทึกเหตุการณ์ประจำวัน v15 | Daily Log</title>
 <!--
-  SBK_Daily_Log_v14.html — สมุดบันทึกเหตุการณ์ประจำวัน (เหตุการณ์ทั่วไปในพื้นที่)
+  SBK_Daily_Log_v15.html — สมุดบันทึกเหตุการณ์ประจำวัน (เหตุการณ์ทั่วไปในพื้นที่)
+  v15: • ลูกเล่นอนิเมชัน: ตัวเลข KPI นับขึ้น + การ์ดเรืองแสงเมื่อยอดเพิ่ม · การ์ดไล่กันขึ้นตอนเข้าแอป · การ์ดเอียงตามเมาส์
+       • กราฟงอก (แท่งแนวโน้ม/แถบชั้น-ผู้แจ้ง/วงโดนัท/ฮีตแมป) เมื่อเปลี่ยนช่วงหรือตัวกรอง (ไม่เล่นซ้ำตอนพิมพ์ค้นหา)
+       • แถวตารางค่อย ๆ ปรากฏ · ส่วนต่าง ๆ เลื่อนขึ้นเมื่อเลื่อนจอถึง · คลื่นเมื่อกดปุ่ม · เครื่องหมายถูก+ประกายเมื่อบันทึกสำเร็จ
+       • จุดสถานะออนไลน์กะพริบข้างนาฬิกา · ปิดอนิเมชันทั้งหมดอัตโนมัติเมื่อเครื่องตั้ง "ลดการเคลื่อนไหว"
   v14: • Tailwind คอมไพล์ฝังในไฟล์ (เลิกโหลดจาก CDN → ไม่มี Warning, โหลดเร็วขึ้น, ใช้ได้แม้ CDN ล่ม)
        • แดชบอร์ดใหม่: การ์ด KPI เทียบช่วงเวลาเท่ากัน (วันนี้ถึงตอนนี้ vs เมื่อวานถึงเวลาเดียวกัน ฯลฯ) + กราฟจิ๋ว
        • แผง "ภาพรวมการวิเคราะห์" ตามตัวกรองเดียวกับตาราง: แนวโน้มรายชั่วโมง/วัน/เดือน, สัดส่วนหัวข้อ, ชั้น,
@@ -200,9 +204,55 @@
   .present .trend-plot { min-height: 260px; }
   .present .ana-h { font-size: 1.1rem; }
 
+  /* ================= v15: อนิเมชัน (transform/opacity เท่านั้น · fill-mode backwards ไม่ค้างทับสถานะจริง) ================= */
+  .kpi-card { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px)); transition: transform .18s ease-out, box-shadow .25s ease; will-change: transform; }
+  .kpi-card:hover { --ty: -3px; transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty)); }
+  .kpi-enter { animation: kpiIn .65s cubic-bezier(.2,.9,.3,1.15) backwards; animation-delay: var(--d, 0ms); }
+  @keyframes kpiIn { from { opacity: 0; transform: translateY(22px) scale(.94); } }
+  .kpi-bump { animation: kpiBump 1.3s ease; }
+  @keyframes kpiBump { 25% { box-shadow: 0 0 0 5px rgba(255,255,255,.65), 0 0 34px 8px var(--kc2); } 100% { box-shadow: 0 12px 28px -14px var(--kc), inset 0 1px 0 rgba(255,255,255,.18); } }
+  .kpi-bump [id^="stat"] { display: inline-block; animation: numPop .6s cubic-bezier(.2,.9,.3,1.4); }
+  @keyframes numPop { 40% { transform: scale(1.22); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } }
+  .animate .ana-tile, .animate .ana-box { animation: fadeUp .5s ease backwards; }
+  .animate #anaStrip > :nth-child(2) { animation-delay: 60ms; } .animate #anaStrip > :nth-child(3) { animation-delay: 120ms; } .animate #anaStrip > :nth-child(4) { animation-delay: 180ms; }
+  .animate .trend-bar { transform-origin: bottom; animation: growY .75s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--d, 0ms) + 150ms); }
+  @keyframes growY { from { transform: scaleY(0); } }
+  .animate .fill { transform-origin: left; animation: growX .8s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--d, 0ms) + 200ms); }
+  @keyframes growX { from { transform: scaleX(0); } }
+  .animate .donut-seg { animation: donutIn 1s cubic-bezier(.3,.7,.2,1) backwards; animation-delay: calc(var(--d, 0ms) + 150ms); }
+  @keyframes donutIn { from { stroke-dasharray: 0 100; } }
+  .animate .heat-c { animation: popIn .45s cubic-bezier(.2,.9,.3,1.35) backwards; animation-delay: calc(var(--d, 0ms) + 200ms); }
+  @keyframes popIn { from { opacity: 0; transform: scale(.4); } }
+  .animate #anaInsights li { animation: fadeUp .45s ease backwards; animation-delay: var(--d, 0ms); }
+  .row-in { animation: fadeUp .4s ease backwards; animation-delay: var(--d, 0ms); }
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .rip-host { position: relative; overflow: hidden; }
+  .ripple { position: absolute; border-radius: 9999px; background: currentColor; opacity: .22; transform: scale(0); animation: ripple .6s ease-out forwards; pointer-events: none; }
+  @keyframes ripple { to { transform: scale(1); opacity: 0; } }
+  .chip-on { animation: chipPop .35s cubic-bezier(.2,.9,.3,1.4); }
+  @keyframes chipPop { from { transform: scale(.88); } }
+  .live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 9999px; background: #10b981; vertical-align: 1px; animation: livePulse 2s ease-out infinite; }
+  .live-dot.off { background: #94a3b8; animation: none; }
+  @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 70%, 100% { box-shadow: 0 0 0 7px rgba(16,185,129,0); } }
+  .floaty-ico { display: inline-block; animation: floaty 4s ease-in-out infinite; }
+  .burst { position: fixed; left: 50%; top: 42%; z-index: 120; pointer-events: none; }
+  .burst-ring { position: absolute; width: 84px; height: 84px; left: -42px; top: -42px; border-radius: 9999px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 12px 40px rgba(16,185,129,.5); animation: burstRing 1.15s ease forwards; }
+  .burst-ring svg { width: 56px; height: 56px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .burst-ring circle { stroke: rgba(255,255,255,.35); stroke-width: 2.5; }
+  .burst-ring path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawCheck .45s .18s ease forwards; }
+  @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+  @keyframes burstRing { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1.1); } 34% { transform: scale(1); } 78% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.85); } }
+  .burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; opacity: 0; animation: confetti .9s ease-out forwards; }
+  @keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(240deg) scale(.6); } }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     .sp-bar.run > i { width: 100%; }
+    .reveal { opacity: 1 !important; transform: none !important; }
+    .kpi-card { transform: none !important; }
   }
 </style>
 <!-- Tailwind CSS v3.4 คอมไพล์เฉพาะคลาสที่ใช้จริง (ไม่โหลดจาก CDN) -->
@@ -229,7 +279,7 @@
     <div id="spBarWrap" class="mt-8 px-10"><div id="spBar" class="sp-bar"><i></i></div></div>
     <p id="spHint" class="sp-hint text-xs text-white/60 mt-4">กำลังเข้าสู่ระบบ... แตะเพื่อเข้าทันที</p>
   </div>
-  <p class="absolute bottom-3 inset-x-0 text-center text-[11px] text-white/35">SBK Daily Log v14</p>
+  <p class="absolute bottom-3 inset-x-0 text-center text-[11px] text-white/35">SBK Daily Log v15</p>
 </div>
 
 <!-- ================= พื้นหลังเคลื่อนไหว ================= -->
@@ -247,7 +297,7 @@
       <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%234f46e5%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%238b5cf6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ec4899%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fbbf24%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f97316%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Ccircle%20cx%3D%22430%22%20cy%3D%2270%22%20r%3D%22150%22%20fill%3D%22%23fff%22%20opacity%3D%22.1%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%22470%22%20r%3D%22110%22%20fill%3D%22%23fff%22%20opacity%3D%22.06%22%2F%3E%3Crect%20x%3D%22124%22%20y%3D%22110%22%20width%3D%22236%22%20height%3D%22300%22%20rx%3D%2230%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%22186%22%20y%3D%2284%22%20width%3D%22112%22%20height%3D%2254%22%20rx%3D%2218%22%20fill%3D%22%23312e81%22%2F%3E%3Crect%20x%3D%22212%22%20y%3D%22100%22%20width%3D%2260%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23a5b4fc%22%2F%3E%3Crect%20x%3D%22160%22%20y%3D%22176%22%20width%3D%22164%22%20height%3D%2218%22%20rx%3D%229%22%20fill%3D%22%23818cf8%22%2F%3E%3Crect%20x%3D%22160%22%20y%3D%22218%22%20width%3D%22128%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23c7d2fe%22%2F%3E%3Crect%20x%3D%22160%22%20y%3D%22256%22%20width%3D%22148%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23c7d2fe%22%2F%3E%3Crect%20x%3D%22160%22%20y%3D%22294%22%20width%3D%2296%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23c7d2fe%22%2F%3E%3Ccircle%20cx%3D%22352%22%20cy%3D%22370%22%20r%3D%2284%22%20fill%3D%22url%28%23c%29%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2216%22%2F%3E%3Cpath%20d%3D%22M352%20324V372L384%20392%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%2F%3E%3C%2Fsvg%3E" alt="" class="w-10 h-10 shrink-0 rounded-xl shadow-lg shadow-indigo-500/30">
       <div class="min-w-0">
         <h1 class="font-display font-semibold text-lg leading-tight truncate">บันทึกเหตุการณ์<span class="hidden sm:inline">ประจำวัน</span></h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 truncate"><span id="todayLabel"></span> · <span id="liveClock" class="tabular-nums"></span></p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 truncate"><span id="todayLabel"></span> · <span class="live-dot" title="สถานะการเชื่อมต่อ"></span><span id="liveClock" class="tabular-nums"></span></p>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -407,13 +457,13 @@
   </section>
 
   <section id="emptyState" class="hidden glass text-center py-16 rounded-2xl border border-dashed border-slate-300 dark:border-slate-600">
-    <div class="text-5xl mb-3">📒</div>
+    <div class="text-5xl mb-3 floaty-ico">📒</div>
     <p id="emptyTitle" class="font-display font-semibold text-lg">ยังไม่มีบันทึก</p>
     <p id="emptyDesc" class="text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
   </section>
 </main>
 
-<footer class="no-present text-center text-xs text-slate-500 dark:text-slate-400 py-8">SBK Daily Log v14 · ข้อมูลซิงก์กับ Google Sheets อัตโนมัติ (ส่งขึ้นและดึงกลับ) · แนะนำให้สำรอง JSON เป็นระยะ<br><span class="opacity-80">คีย์ลัด: <kbd>N</kbd> บันทึกใหม่ · <kbd>/</kbd> ค้นหา · <kbd>P</kbd> โหมดนำเสนอ</span></footer>
+<footer class="no-present text-center text-xs text-slate-500 dark:text-slate-400 py-8">SBK Daily Log v15 · ข้อมูลซิงก์กับ Google Sheets อัตโนมัติ (ส่งขึ้นและดึงกลับ) · แนะนำให้สำรอง JSON เป็นระยะ<br><span class="opacity-80">คีย์ลัด: <kbd>N</kbd> บันทึกใหม่ · <kbd>/</kbd> ค้นหา · <kbd>P</kbd> โหมดนำเสนอ</span></footer>
 </div>
 
 <!-- ================= Modal: เพิ่ม/แก้ไขบันทึก (ช่องตรงกับหัวคอลัมน์ในชีต) ================= -->
@@ -647,7 +697,7 @@
    ===================================================================== */
 
 /* ---------- 1) ค่าคงที่ ---------- */
-const APP_VERSION  = 'v14';
+const APP_VERSION  = 'v15';
 // เวอร์ชัน Code.gs ที่ต้องมี: เขียนข้อมูล (9 คอลัมน์) ได้ตั้งแต่ v5, ดึงข้อมูลกลับจากชีตได้ตั้งแต่ v6
 const BACKEND_MIN_WRITE = 5, BACKEND_MIN_PULL = 6;
 // Web App URL ของ Code.gs — ฝังถาวร ทุกเครื่องที่เปิดแอปจะส่ง/ดึงข้อมูลจากชีตเดียวกัน
@@ -1087,10 +1137,7 @@ function countStats() {
 }
 function renderStats() {
   const k = kpiModel();
-  $('statTotal').textContent = fmtN(k.total);
-  $('statToday').textContent = fmtN(k.today);
-  $('statWeek').textContent = fmtN(k.week);
-  $('statMonth').textContent = fmtN(k.month);
+  setKpi('statTotal', k.total); setKpi('statToday', k.today); setKpi('statWeek', k.week); setKpi('statMonth', k.month);
   $('statTotalSub').innerHTML = k.first ? `<span class="truncate">ตั้งแต่ ${fmtShortTh(k.first)} · มีบันทึก ${fmtN(k.days)} วัน</span>` : '<span>ยังไม่มีบันทึก</span>';
   const t = sheetTime(new Date());
   $('statTodaySub').innerHTML = deltaHtml(k.today, k.todayPrev, `เมื่อวานถึง ${t}`);
@@ -1105,7 +1152,7 @@ function renderStats() {
   $('statTopBar').firstElementChild.style.width = k.top ? `${k.top[1] / k.month * 100}%` : '0';
 }
 const chipClass = (active) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (active
-  ? 'bg-indigo-600 text-white border-indigo-600 shadow'
+  ? 'chip-on bg-indigo-600 text-white border-indigo-600 shadow'
   : 'bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 hover:border-indigo-400');
 
 function renderFilters() {
@@ -1148,7 +1195,7 @@ const TH_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', '
 const fmtShortTh = (d) => `${d.getDate()} ${TH_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear() + 543}`;
 // ---- ตารางประวัติ: เรียงลำดับ + แบ่งหน้า (จำค่าที่เลือกไว้ในเครื่อง) ----
 const LISTPREF_KEY = 'workJournal.listPref';
-let listSort = 'desc', pageSize = 25, page = 1, lastFilterSig = '';
+let listSort = 'desc', pageSize = 25, page = 1, lastFilterSig = '', lastRowSig = '';
 (() => { const p = readJson(LISTPREF_KEY, {}) || {}; if (p.sort === 'asc') listSort = 'asc'; if ([0, 25, 50, 100].includes(p.size)) pageSize = p.size; })();
 const saveListPref = () => writeJson(LISTPREF_KEY, { sort: listSort, size: pageSize });
 
@@ -1240,6 +1287,7 @@ function renderList() {
   // เปลี่ยนตัวกรอง/การเรียง → กลับไปหน้าแรก, หน้าเกินจำนวนจริง (เช่น หลังลบ) → ปรับให้อยู่ในช่วง
   const sig = [searchText, filterRange, filterMonth, filterReporter, filterFloor, filterTopic, listSort, pageSize].join('|');
   if (sig !== lastFilterSig) { page = 1; lastFilterSig = sig; }
+  const rowSig = [filterRange, filterMonth, filterReporter, filterFloor, filterTopic, listSort, pageSize, page].join('|');
   const pages = pageSize ? Math.max(1, Math.ceil(list.length / pageSize)) : 1;
   page = Math.min(Math.max(1, page), pages);
   const start = pageSize ? (page - 1) * pageSize : 0;
@@ -1272,6 +1320,8 @@ function renderList() {
     </div>
     <div class="md:hidden">${cards}</div>`;
   renderPager(list.length);
+  if (introPlayed && rowSig !== lastRowSig) revealRows();
+  lastRowSig = rowSig;
 }
 
 /* ---------- 7.5) แดชบอร์ดวิเคราะห์ (v14) ----------
@@ -1418,18 +1468,19 @@ const heatColor = (v, max) => { if (!v) return ''; const a = 0.18 + 0.72 * (v / 
 function barRows(rows, total, colorFn, maxRows = 8) {
   if (!rows.length) return '<p class="text-sm text-slate-400 py-6 text-center">ไม่มีข้อมูล</p>';
   const top = rows[0][1], shown = rows.slice(0, maxRows), rest = rows.slice(maxRows).reduce((s, r) => s + r[1], 0);
-  const line = (label, v, color) => `<div class="ana-bar">
+  const line = (label, v, color, i = 0) => `<div class="ana-bar">
       <div class="flex items-center justify-between gap-2 text-[13px]"><span class="truncate min-w-0">${esc(label)}</span><span class="shrink-0 tabular-nums font-semibold">${fmtN(v)} <span class="text-[11px] font-normal text-slate-400">${pctOf(v, total)}</span></span></div>
-      <div class="h-2 mt-1 rounded-full bg-slate-100 dark:bg-slate-700/70 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(3, v / top * 100)}%; background:${color}"></div></div></div>`;
-  return shown.map(([k, v]) => line(k, v, colorFn(k))).join('') + (rest ? line(`อื่นๆ อีก ${rows.length - maxRows} รายการ`, rest, '#cbd5e1') : '');
+      <div class="h-2 mt-1 rounded-full bg-slate-100 dark:bg-slate-700/70 overflow-hidden"><div class="fill h-full rounded-full" style="--d:${(i * 60)}ms; width:${Math.max(3, v / top * 100)}%; background:${color}"></div></div></div>`;
+  return shown.map(([k, v], i) => line(k, v, colorFn(k), i)).join('') + (rest ? line(`อื่นๆ อีก ${rows.length - maxRows} รายการ`, rest, '#cbd5e1', shown.length) : '');
 }
 function trendHtml(m) {
   const b = m.buckets, max = m.max || 1, step = Math.max(1, Math.ceil(b.length / (window.innerWidth < 640 ? 8 : 16)));
   const avgBase = m.sc.unit === 'hour' ? m.n / Math.max(1, b.filter(x => !x.future).length) : m.sc.unit === 'day' ? m.avgPerDay : m.n / Math.max(1, b.filter(x => !x.future).length);
   const peak = m.max ? b.findIndex(x => x.count === m.max) : -1;
+  const gap = Math.min(28, 600 / Math.max(1, b.length));
   const bars = b.map((x, i) => `<div class="trend-col" title="${esc(x.tip)}: ${x.nodata ? 'ก่อนเริ่มใช้ระบบ' : x.future ? 'ยังไม่ถึง' : fmtN(x.count) + ' เหตุการณ์'}">
       ${x.count ? `<span class="trend-val ${i === peak ? 'opacity-100' : ''}">${fmtN(x.count)}</span>` : ''}
-      <div class="trend-bar ${x.future || x.nodata ? 'is-future' : i === peak ? 'is-peak' : ''}" style="height:${x.future || x.nodata ? 100 : x.count ? Math.max(3, x.count / max * 100) : 0}%"></div></div>`).join('');
+      <div class="trend-bar ${x.future || x.nodata ? 'is-future' : i === peak ? 'is-peak' : ''}" style="--d:${(i * gap).toFixed(0)}ms; height:${x.future || x.nodata ? 100 : x.count ? Math.max(3, x.count / max * 100) : 0}%"></div></div>`).join('');
   const labels = b.map((x, i) => `<span>${i % step === 0 ? esc(x.label) : ''}</span>`).join(''); // ไม่บังคับป้ายสุดท้าย กันป้ายชนกัน (29|30)
   const unitTxt = { hour: 'ต่อชั่วโมง', day: 'ต่อวัน', month: 'ต่อเดือน' }[m.sc.unit];
   return `<div class="trend-wrap flex-1 flex flex-col">
@@ -1440,7 +1491,7 @@ function trendHtml(m) {
 function donutSvg(rows, total, size = 168) {
   // วงโดนัทด้วย stroke-dasharray (เส้นรอบวง 100) — html2canvas วาดได้ ต่างจาก conic-gradient
   let acc = 0;
-  const segs = rows.map(([k, v]) => { const p = v / total * 100, s = `<circle r="15.915" cx="21" cy="21" fill="none" stroke="${topicOf(k).color}" stroke-width="6.2" stroke-dasharray="${p.toFixed(3)} ${(100 - p).toFixed(3)}" stroke-dashoffset="${(25 - acc).toFixed(3)}"/>`; acc += p; return s; }).join('');
+  const segs = rows.map(([k, v], i) => { const p = v / total * 100, s = `<circle class="donut-seg" style="--d:${i * 70}ms" r="15.915" cx="21" cy="21" fill="none" stroke="${topicOf(k).color}" stroke-width="6.2" stroke-dasharray="${p.toFixed(3)} ${(100 - p).toFixed(3)}" stroke-dashoffset="${(25 - acc).toFixed(3)}"/>`; acc += p; return s; }).join('');
   return `<svg viewBox="0 0 42 42" width="${size}" height="${size}" aria-hidden="true"><circle r="15.915" cx="21" cy="21" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.2"/>${segs}</svg>`;
 }
 function renderAnalytics(list) {
@@ -1450,23 +1501,27 @@ function renderAnalytics(list) {
   $('btnAnaToggle').textContent = open ? '▲ ย่อ' : '▼ แสดงกราฟ';
   $('anaScope').textContent = [m.sc.label, ...m.filters].join(' · ');
   if (!open) return m;
+  const sig = [filterRange, filterMonth, filterTopic, filterFloor, filterReporter, entries.length].join('|');
+  const anim = introPlayed && sig !== lastAnaSig && !REDUCED();
+  lastAnaSig = sig;
+  $('anaBody').classList.toggle('animate', anim);
   const tile = (icon, label, value, sub, color) => `<div class="ana-tile" style="--tc:${color}"><p class="text-xs text-slate-500 dark:text-slate-400">${icon} ${label}</p>
       <p class="mt-0.5 font-display font-bold text-2xl tabular-nums leading-tight">${value}</p><p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-snug">${sub}</p></div>`;
   const c = m.compare;
   const cmpVal = !c ? '—' : !c.prevCount ? (c.diff ? 'ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`;
   const hourTop = m.sc.unit === 'hour' && m.max ? m.buckets.findIndex(x => x.count === m.max) : -1;
   $('anaStrip').innerHTML = [
-    tile('📋', 'เหตุการณ์ในช่วงนี้', fmtN(m.n), m.sc.unit === 'hour' ? 'ใน 1 วัน' : `ใน ${fmtN(m.elapsedDays)} วัน`, '#6366f1'),
+    tile('📋', 'เหตุการณ์ในช่วงนี้', `<span data-count="${m.n}">${fmtN(m.n)}</span>`, m.sc.unit === 'hour' ? 'ใน 1 วัน' : `ใน ${fmtN(m.elapsedDays)} วัน`, '#6366f1'),
     m.sc.unit === 'hour'
       ? tile('⏰', 'ชั่วโมงที่พบมากสุด', hourTop >= 0 ? `${pad(hourTop)}.00 น.` : '—', hourTop >= 0 ? `${fmtN(m.max)} เหตุการณ์` : 'ไม่มีข้อมูล', '#0ea5e9')
-      : tile('📊', 'เฉลี่ยต่อวัน', fmt1(m.avgPerDay), m.partial ? `นับตั้งแต่เริ่มมีข้อมูล ${fmtShortTh(m.firstEver)}` : 'นับทุกวันในช่วง (รวมวันที่ไม่มีบันทึก)', '#0ea5e9'),
-    tile('🗓️', 'วันที่มีบันทึก', `${fmtN(m.activeDays)}${m.sc.unit === 'hour' ? '' : `<span class="text-base font-medium text-slate-400"> / ${fmtN(m.elapsedDays)}</span>`}`, 'วัน', '#10b981'),
+      : tile('📊', 'เฉลี่ยต่อวัน', `<span data-count="${m.avgPerDay}" data-dec="1">${fmt1(m.avgPerDay)}</span>`, m.partial ? `นับตั้งแต่เริ่มมีข้อมูล ${fmtShortTh(m.firstEver)}` : 'นับทุกวันในช่วง (รวมวันที่ไม่มีบันทึก)', '#0ea5e9'),
+    tile('🗓️', 'วันที่มีบันทึก', `<span data-count="${m.activeDays}">${fmtN(m.activeDays)}</span>${m.sc.unit === 'hour' ? '' : `<span class="text-base font-medium text-slate-400"> / ${fmtN(m.elapsedDays)}</span>`}`, 'วัน', '#10b981'),
     tile(c && c.diff > 0 ? '🔺' : c && c.diff < 0 ? '🔻' : '⚖️', 'เทียบช่วงก่อนหน้า', cmpVal, c ? `${esc(c.label)} ${fmtN(c.prevCount)} เหตุการณ์` : (filterRange && filterMonth) ? 'เลือกช่วงวันและเดือนพร้อมกัน — ไม่เทียบ' : m.sc.prev ? 'ช่วงก่อนหน้าอยู่ก่อนเริ่มใช้ระบบ' : 'เลือก วันนี้/สัปดาห์/เดือน เพื่อเทียบ', '#f59e0b')
   ].join('');
   $('anaTrendUnit').textContent = { hour: 'รายชั่วโมง', day: 'รายวัน', month: 'รายเดือน' }[m.sc.unit];
   $('anaTrend').innerHTML = m.n ? trendHtml(m) : '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีเหตุการณ์ในช่วงนี้</p>';
   $('anaDonut').innerHTML = !m.n ? '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีข้อมูล</p>' : `<div class="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row items-center gap-4">
-      <div class="relative shrink-0">${donutSvg(m.topics, m.n)}<div class="absolute inset-0 grid place-items-center text-center"><div><p class="font-display font-bold text-2xl leading-none tabular-nums">${fmtN(m.n)}</p><p class="text-[11px] text-slate-500">เหตุการณ์</p></div></div></div>
+      <div class="relative shrink-0">${donutSvg(m.topics, m.n)}<div class="absolute inset-0 grid place-items-center text-center"><div><p class="font-display font-bold text-2xl leading-none tabular-nums" data-count="${m.n}">${fmtN(m.n)}</p><p class="text-[11px] text-slate-500">เหตุการณ์</p></div></div></div>
       <ul class="w-full space-y-1.5 min-w-0">${m.topics.map(([k, v]) => `<li><button data-topic="${esc(k)}" class="w-full flex items-center gap-2 text-left text-[13px] rounded-lg px-1.5 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-700/60 ${filterTopic === k ? 'bg-indigo-50 dark:bg-indigo-900/40' : ''}">
         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${topicOf(k).color}"></span><span class="truncate flex-1 min-w-0">${topicOf(k).icon} ${esc(k)}</span>
         <span class="tabular-nums font-semibold">${fmtN(v)}</span><span class="w-12 text-right text-[11px] text-slate-400 tabular-nums">${pctOf(v, m.n)}</span></button></li>`).join('')}</ul></div>`;
@@ -1474,10 +1529,11 @@ function renderAnalytics(list) {
   $('anaRep').innerHTML = barRows(m.reporters, m.n, () => 'linear-gradient(90deg,#8b5cf6,#ec4899)', 6);
   $('anaHeat').innerHTML = !m.n ? '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีข้อมูล</p>' : `<div class="heat">
       <span></span>${HEAT_BANDS.map((h, i) => `<span class="heat-h ${i === m.bandTop ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${h}</span>`).join('')}
-      ${m.heat.map((row, r) => `<span class="heat-d ${r === m.dowTop ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${DOW_MON[r]}</span>${row.map((v, c2) => `<span class="heat-c" style="${heatColor(v, m.heatMax)}" title="${DOW_MON_FULL[r]} ${HEAT_BAND_TXT[c2]}: ${fmtN(v)} เหตุการณ์">${v || ''}</span>`).join('')}`).join('')}
+      ${m.heat.map((row, r) => `<span class="heat-d ${r === m.dowTop ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${DOW_MON[r]}</span>${row.map((v, c2) => `<span class="heat-c" style="--d:${(r + c2) * 30}ms; ${heatColor(v, m.heatMax)}" title="${DOW_MON_FULL[r]} ${HEAT_BAND_TXT[c2]}: ${fmtN(v)} เหตุการณ์">${v || ''}</span>`).join('')}`).join('')}
     </div><p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">ยิ่งสีเข้มยิ่งเกิดบ่อย · แถว = วันในสัปดาห์ · คอลัมน์ = ช่วงเวลา 3 ชม.</p>`;
-  $('anaInsights').innerHTML = m.insights.length ? m.insights.map(x => `<li class="flex gap-2.5 items-start py-1.5"><span class="shrink-0 w-7 h-7 rounded-lg grid place-items-center bg-slate-100 dark:bg-slate-700/70">${x.icon}</span><span class="text-[13.5px] leading-6">${esc(x.text)}</span></li>`).join('')
+  $('anaInsights').innerHTML = m.insights.length ? m.insights.map((x, i) => `<li class="flex gap-2.5 items-start py-1.5" style="--d:${300 + i * 70}ms"><span class="shrink-0 w-7 h-7 rounded-lg grid place-items-center bg-slate-100 dark:bg-slate-700/70">${x.icon}</span><span class="text-[13.5px] leading-6">${esc(x.text)}</span></li>`).join('')
     : '<li class="text-sm text-slate-400 py-2">ยังไม่มีข้อมูลพอสำหรับสรุป</li>';
+  runCounters($('anaBody'), anim);
   return m;
 }
 
@@ -1645,6 +1701,112 @@ function clearFilters() {
   searchText = ''; filterRange = ''; filterMonth = ''; filterReporter = ''; filterFloor = ''; filterTopic = '';
   $('searchInput').value = '';
   renderFilters(); renderList();
+}
+
+/* ---------- 7.6) ลูกเล่นอนิเมชัน (v15) ----------
+   หลักการ: เคลื่อนไหวเพื่อ "บอกการเปลี่ยนแปลง" (ตัวเลขนับขึ้น, กราฟงอกเมื่อเปลี่ยนช่วง, ไฮไลต์การ์ดที่ยอดเพิ่ม)
+   · ใช้ transform/opacity เท่านั้น (ลื่นบนมือถือ) · ปิดทั้งหมดเมื่อเครื่องตั้ง "ลดการเคลื่อนไหว"
+   · ไม่เล่นซ้ำตอนพิมพ์ค้นหา (เล่นเฉพาะเมื่อเปลี่ยนช่วง/ตัวกรอง/ข้อมูล) เพื่อไม่ให้รำคาญตา */
+const REDUCED = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+let lastAnaSig = '', introPlayed = false;
+const kpiPrev = {};
+
+// นับตัวเลขจากค่าเดิม → ค่าใหม่ (ถ้าไม่เคยมีค่า เริ่มจาก 0)
+function countTo(el, to, { from, dur = 900, dec = 0 } = {}) {
+  if (!el) return;
+  const fmt = (v) => dec ? fmt1(v) : fmtN(Math.round(v));
+  const start = from != null ? from : Number(el.dataset.v || 0);
+  el.dataset.v = to;
+  if (REDUCED() || start === to || document.hidden) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  cancelAnimationFrame(el._raf);
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = fmt(start + (to - start) * easeOut(p));
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
+// ตัวเลขในแผงวิเคราะห์ (ระบุด้วย data-count) นับขึ้นเฉพาะรอบที่มีอนิเมชัน
+function runCounters(root, animate) {
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const to = Number(el.dataset.count), dec = Number(el.dataset.dec || 0);
+    if (animate) countTo(el, to, { from: 0, dur: 800, dec }); else { el.dataset.v = to; }
+  });
+}
+// การ์ด KPI: นับตัวเลข + เรืองแสงเมื่อยอดเพิ่มขึ้นจากครั้งก่อน (เช่น มีบันทึกใหม่เข้ามา)
+function setKpi(id, value) {
+  const el = $(id), prev = kpiPrev[id];
+  kpiPrev[id] = value;
+  if (!introPlayed) { el.textContent = fmtN(value); el.dataset.v = value; return; } // ยังอยู่หลังหน้าโลโก้ → รอเล่นตอนเข้าแอป
+  countTo(el, value);
+  if (prev != null && value > prev && !REDUCED()) {
+    const card = el.closest('.kpi-card');
+    card.classList.remove('kpi-bump'); void card.offsetWidth; card.classList.add('kpi-bump');
+  }
+}
+// เข้าแอปจากหน้าโลโก้/พักจอ → การ์ดไล่กันขึ้นมา ตัวเลขนับจาก 0 กราฟงอกใหม่
+function playIntro() {
+  introPlayed = true;
+  if (REDUCED()) return;
+  document.querySelectorAll('#kpiGrid .kpi-card').forEach((c, i) => { c.style.setProperty('--d', `${i * 70}ms`); c.classList.remove('kpi-enter'); void c.offsetWidth; c.classList.add('kpi-enter'); });
+  ['statTotal', 'statToday', 'statWeek', 'statMonth'].forEach(id => { const el = $(id); countTo(el, Number(el.dataset.v || 0), { from: 0, dur: 1100 }); });
+  lastAnaSig = ''; // บังคับให้แผงวิเคราะห์เล่นอนิเมชันรอบถัดไป
+  renderAnalytics(getFiltered());
+  revealRows();
+}
+// แถวตาราง/การ์ดรายการ: ค่อย ๆ ปรากฏ (เฉพาะ 20 แถวแรก เพื่อไม่ให้หน่วงเมื่อแสดงทั้งหมด)
+function revealRows() {
+  if (REDUCED()) return;
+  const rows = document.querySelectorAll('#entryList tbody tr, #entryList .md\\:hidden > *');
+  rows.forEach((r, i) => { if (i < 40) { r.style.setProperty('--d', `${Math.min(i, 20) * 22}ms`); r.classList.add('row-in'); } });
+}
+// เอฟเฟกต์คลื่นเมื่อกดปุ่ม (Material ripple) — ใช้กับปุ่มที่มีคลาส .rip
+function initRipple() {
+  document.addEventListener('pointerdown', (ev) => {
+    const b = ev.target.closest('.rip, #rangeChips button, #topicSummary button, .btn-soft');
+    if (!b || REDUCED() || b.disabled) return;
+    const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2;
+    const s = document.createElement('span');
+    s.className = 'ripple';
+    s.style.cssText = `width:${size}px; height:${size}px; left:${ev.clientX - r.left - size / 2}px; top:${ev.clientY - r.top - size / 2}px;`;
+    b.classList.add('rip-host'); b.appendChild(s);
+    setTimeout(() => s.remove(), 650);
+  }, { passive: true });
+}
+// การ์ด KPI เอียงตามเมาส์ (เฉพาะจอที่มีเมาส์)
+function initTilt() {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  $('kpiGrid').addEventListener('pointermove', (ev) => {
+    const c = ev.target.closest('.kpi-card'); if (!c || REDUCED()) return;
+    const r = c.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
+    c.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`); c.style.setProperty('--ry', `${(x * 9).toFixed(2)}deg`);
+    c.style.setProperty('--mx', `${((x + .5) * 100).toFixed(1)}%`); c.style.setProperty('--my', `${((y + .5) * 100).toFixed(1)}%`);
+  });
+  $('kpiGrid').addEventListener('pointerout', (ev) => {
+    const c = ev.target.closest('.kpi-card'); if (c && !c.contains(ev.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); }
+  });
+}
+// ส่วนต่าง ๆ ค่อย ๆ เลื่อนขึ้นเมื่อเลื่อนจอมาถึง (เบราว์เซอร์ที่ไม่รองรับ = แสดงทันที)
+function initReveal() {
+  const els = document.querySelectorAll('main > section:not(#kpiGrid)');
+  if (REDUCED() || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((list) => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -40px 0px' });
+  els.forEach(el => { el.classList.add('reveal'); io.observe(el); });
+  // กันค้างซ่อน: ครบ 2.5 วินาทีแล้วแสดงทุกส่วน (เช่น แท็บถูกพับไว้ IntersectionObserver ไม่ทำงาน)
+  setTimeout(() => els.forEach(el => el.classList.add('in')), 2500);
+}
+// บันทึกสำเร็จ → วงกลมเครื่องหมายถูก + ประกายสี (ไม่บังการทำงาน หายเองใน ~1 วินาที)
+function successBurst() {
+  if (REDUCED()) return;
+  const w = document.createElement('div');
+  w.className = 'burst';
+  const colors = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#a855f7'];
+  w.innerHTML = `<div class="burst-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>` +
+    Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2, d = 70 + (i % 3) * 18; return `<i style="--x:${(Math.cos(a) * d).toFixed(0)}px; --y:${(Math.sin(a) * d).toFixed(0)}px; background:${colors[i % colors.length]}; animation-delay:${(i % 4) * 25}ms"></i>`; }).join('');
+  document.body.appendChild(w);
+  setTimeout(() => w.remove(), 1300);
 }
 
 /* ---------- 8) Modal ---------- */
@@ -1844,6 +2006,7 @@ async function submitForm() {
   saveEntries(); // ถ้าเก็บในเครื่องไม่ได้ ยังส่งขึ้นชีตต่อ (ข้อมูลไม่หาย) — saveEntries แจ้งเตือนเอง
   closeModal('entryModal');
   render();
+  successBurst();
 
   const ok = await syncEntry(entry);
   if (added) setTimeout(() => toast('เพิ่มรายชื่อ/ชั้นใหม่ไว้ในตัวเลือกแล้ว (แก้ไขได้ที่หน้าตั้งค่า)', 'info'), 1800);
@@ -2579,6 +2742,7 @@ function hideSplash() {
   // ซ่อนจริงหลังแอนิเมชันจบ — ระหว่างนี้ splash ยังรับการแตะไว้ จึงไม่มีการคลิกทะลุไปโดนปุ่มด้านล่าง
   setTimeout(() => { if (!splashMode) { s.classList.add('hidden'); clearInterval(splashClock); } }, 600);
   bgFx.start(); markActive();
+  playIntro();
 }
 function markActive() { lastActive = Date.now(); }
 // ตรวจด้วย setInterval + เวลาจริง แทน setTimeout ยาวๆ เพราะเบราว์เซอร์มือถือหน่วงตัวจับเวลาเมื่อพับจอ/สลับแอป
@@ -2687,7 +2851,7 @@ function handleEvents() {
   $('btnShareCopy').onclick = copyShareText;
   $('btnPresent').onclick = () => setPresent(true);
   $('btnExitPresent').onclick = () => setPresent(false);
-  $('btnAnaToggle').onclick = () => { writeJson(ANA_KEY, readJson(ANA_KEY, true) === false); renderList(); };
+  $('btnAnaToggle').onclick = () => { writeJson(ANA_KEY, readJson(ANA_KEY, true) === false); lastAnaSig = ''; renderList(); };
   $('anaDonut').onclick = (ev) => { const b = ev.target.closest('[data-topic]'); if (b) { filterTopic = filterTopic === b.dataset.topic ? '' : b.dataset.topic; renderFilters(); renderList(); } };
   // ออกจากเต็มจอด้วยปุ่มของเบราว์เซอร์ (Esc) → ออกจากโหมดนำเสนอด้วย
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting) setPresent(false); });
@@ -2778,6 +2942,10 @@ function init() {
   initIdle();
   initLiveClock();
   handleEvents();
+  initRipple(); initTilt(); initReveal();
+  ['btnNew', 'btnSave', 'btnPull', 'btnCsv', 'btnExportJson', 'btnImportJson', 'btnReport', 'btnShareSave', 'btnShareCopy', 'btnExitPresent'].forEach(id => { const b = $(id); if (b) b.classList.add('rip'); });
+  const liveDot = () => document.querySelectorAll('.live-dot').forEach(d => { d.classList.toggle('off', !navigator.onLine); d.title = navigator.onLine ? 'ออนไลน์' : 'ออฟไลน์ — บันทึกไว้ในเครื่องก่อน'; });
+  liveDot(); window.addEventListener('online', liveDot); window.addEventListener('offline', liveDot);
   render();
   updatePullInfo();
   setupPwa();
