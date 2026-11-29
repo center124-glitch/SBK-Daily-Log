@@ -3,9 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SBK บันทึกเหตุการณ์ประจำวัน v13 | Daily Log</title>
+<title>SBK บันทึกเหตุการณ์ประจำวัน v14 | Daily Log</title>
 <!--
-  SBK_Daily_Log_v13.html — สมุดบันทึกเหตุการณ์ประจำวัน (เหตุการณ์ทั่วไปในพื้นที่)
+  SBK_Daily_Log_v14.html — สมุดบันทึกเหตุการณ์ประจำวัน (เหตุการณ์ทั่วไปในพื้นที่)
+  v14: • Tailwind คอมไพล์ฝังในไฟล์ (เลิกโหลดจาก CDN → ไม่มี Warning, โหลดเร็วขึ้น, ใช้ได้แม้ CDN ล่ม)
+       • แดชบอร์ดใหม่: การ์ด KPI เทียบช่วงเวลาเท่ากัน (วันนี้ถึงตอนนี้ vs เมื่อวานถึงเวลาเดียวกัน ฯลฯ) + กราฟจิ๋ว
+       • แผง "ภาพรวมการวิเคราะห์" ตามตัวกรองเดียวกับตาราง: แนวโน้มรายชั่วโมง/วัน/เดือน, สัดส่วนหัวข้อ, ชั้น,
+         ฮีตแมปวัน×ช่วงเวลา, ผู้แจ้ง, เทียบช่วงก่อนหน้า, ข้อสังเกตอัตโนมัติ (ทุกประโยคคำนวณจากข้อมูลจริง)
+       • โหมดนำเสนอ (เต็มจอ, ← → เปลี่ยนช่วง, ไม่เข้าหน้าพักจอ, ดึงข้อมูลทุก 5 นาที) · แชร์สรุป: ภาพ PNG + ข้อความ LINE
+       • ส่งออก Excel (CSV) ตามตัวกรอง · ปุ่มล้างตัวกรอง · คีย์ลัด N / "/" / P
+       • แก้: ข้ามเที่ยงคืนแล้วตัวกรอง "วันนี้"/ป้ายวันในตารางไม่อัปเดต · ไม่เข้าหน้าพักจอระหว่างสร้างรายงาน · escape รหัสแถว
   v13: • โลโก้แอปบน PC / หน้าจอโฮม: ตัดขอบมุมโค้ง พื้นหลังโปร่งใส (เดิมเป็นสี่เหลี่ยมมุมแหลม) · Android ยังใช้ไอคอนเต็มกรอบให้ระบบตัดขอบเอง
   v12: • ผู้แจ้ง / ชั้น: เลือกจากรายการ หรือ "➕ เพิ่มเอง" ได้ทันทีในฟอร์ม (จำไว้ในตัวเลือกครั้งถัดไป · แก้/ลบได้ที่หน้าตั้งค่า)
        • เลือกวันเวลาง่ายขึ้น: วันที่ + ชั่วโมง:นาที แบบ 24 ชม. + ปุ่มลัด (ตอนนี้ / 5–15–30 นาทีก่อน / 1 ชม.ก่อน / วันนี้ / เมื่อวาน)
@@ -40,16 +47,9 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
 <!-- รายงาน: วาดทีละหน้าด้วย html2canvas แล้วรวมเป็น PDF ด้วย jsPDF (แทน html2pdf ที่ตัดหน้าเองไม่ได้) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script>
-  tailwind.config = {
-    darkMode: 'class',
-    theme: { extend: { fontFamily: { sans: ['Sarabun', 'sans-serif'], display: ['Prompt', 'Sarabun', 'sans-serif'] } } }
-  };
-</script>
 <style>
   html { -webkit-tap-highlight-color: transparent; }
   body { line-height: 1.7; background: #f1f5f9; }
@@ -140,11 +140,73 @@
   #splash[data-mode="idle"] .sp-logo-wrap { width: 96px; height: 96px; }
   #splash[data-mode="idle"] .sp-logo-wrap img { border-radius: 24px; }
 
+  /* ================= v14: การ์ดแดชบอร์ด ================= */
+  body { background: linear-gradient(180deg, #eef2ff 0%, #f1f5f9 40%, #f8fafc 100%); background-attachment: fixed; }
+  .dark body { background: #0b1120; }
+  .dash-card { background: rgba(255,255,255,.9); border: 1px solid rgba(226,232,240,.9); border-radius: 1.5rem; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .dark .dash-card { background: rgba(30,41,59,.82); border-color: rgba(51,65,85,.9); }
+  /* การ์ด KPI สีเต็มใบ: ข้อความขาวอยู่ฝั่งสีเข้ม (คอนทราสต์ ≥ 5:1) · กราฟจิ๋วอยู่ฝั่งสีสว่าง */
+  .kpi-card { position: relative; overflow: hidden; isolation: isolate; border-radius: 1.25rem; padding: 1rem 1rem .85rem; color: #fff;
+    background: linear-gradient(135deg, var(--kc) 0%, var(--kc) 30%, var(--kc2) 100%);
+    box-shadow: 0 12px 28px -14px var(--kc), inset 0 1px 0 rgba(255,255,255,.18); transition: transform .2s ease, box-shadow .2s ease; }
+  .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -14px var(--kc), inset 0 1px 0 rgba(255,255,255,.18); }
+  .kpi-card::before { content: ''; position: absolute; z-index: -1; width: 150px; height: 150px; right: -50px; top: -60px; border-radius: 9999px; background: rgba(255,255,255,.12); }
+  .kpi-card::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%); transform: translateX(-120%); animation: shine 7s ease-in-out infinite; }
+  .kpi-card:nth-child(2)::after { animation-delay: 1.4s; } .kpi-card:nth-child(3)::after { animation-delay: 2.8s; } .kpi-card:nth-child(4)::after { animation-delay: 4.2s; } .kpi-card:nth-child(5)::after { animation-delay: 5.6s; }
+  .dark .kpi-card { box-shadow: 0 12px 28px -16px var(--kc), inset 0 1px 0 rgba(255,255,255,.12); }
+  .kpi-ico { width: 42px; height: 42px; flex-shrink: 0; border-radius: 14px; display: grid; place-items: center; font-size: 20px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  @media (max-width: 639px) { .kpi-ico { width: 34px; height: 34px; font-size: 16px; border-radius: 11px; } .kpi-card { padding: .85rem .85rem .75rem; } }
+  .kpi-sub { margin-top: .6rem; display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: 11.5px; line-height: 1.4; color: rgba(255,255,255,.92); white-space: nowrap; }
+  .kpi-delta { flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .kpi-delta.up { color: #c2410c; } .kpi-delta.down { color: #047857; } .kpi-delta.flat { color: #475569; }
+  .kpi-spark { margin-top: .6rem; height: 26px; display: flex; align-items: flex-end; gap: 2px; }
+  .kpi-spark i { flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: rgba(255,255,255,.85); }
+  .kpi-spark i.f { background: rgba(255,255,255,.22); }
+  .btn-soft { display: inline-flex; align-items: center; gap: .35rem; height: 2.25rem; padding: 0 .8rem; border-radius: .75rem; font-size: .875rem; border: 1px solid #e2e8f0; background: rgba(255,255,255,.8); transition: background .15s; white-space: nowrap; }
+  .btn-soft:hover { background: #eef2ff; } .dark .btn-soft { border-color: #475569; background: rgba(15,23,42,.5); } .dark .btn-soft:hover { background: #334155; }
+  .ana-box { border-radius: 1rem; padding: 1rem; background: rgba(248,250,252,.85); border: 1px solid rgba(226,232,240,.9); min-width: 0; }
+  .dark .ana-box { background: rgba(15,23,42,.45); border-color: rgba(51,65,85,.8); }
+  .ana-h { font-family: 'Prompt', 'Sarabun', sans-serif; font-weight: 600; font-size: .95rem; margin-bottom: .75rem; }
+  .ana-tile { position: relative; border-radius: 1rem; padding: .7rem .9rem .7rem 1.05rem; background: #fff; border: 1px solid #e2e8f0; overflow: hidden; min-width: 0; }
+  .ana-tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tc); }
+  .dark .ana-tile { background: rgba(15,23,42,.55); border-color: #334155; }
+  .trend-plot { position: relative; flex: 1; min-height: 190px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; align-items: end; border-bottom: 1px solid #cbd5e1; padding-top: 18px; }
+  .dark .trend-plot { border-color: #475569; }
+  .trend-col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+  .trend-bar { width: 100%; max-width: 34px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #818cf8, #6366f1); transition: height .4s ease; }
+  .trend-bar.is-peak { background: linear-gradient(180deg, #c084fc, #7c3aed); }
+  .trend-bar.is-future { background: repeating-linear-gradient(45deg, rgba(148,163,184,.12) 0 4px, transparent 4px 8px); border: 1px dashed rgba(148,163,184,.35); border-bottom: 0; }
+  .trend-col:hover .trend-bar:not(.is-future) { filter: brightness(1.12); }
+  .trend-val { font-size: 10.5px; line-height: 14px; color: #475569; font-weight: 600; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+  .dark .trend-val { color: #cbd5e1; }
+  .trend-col:hover .trend-val, .trend-val.opacity-100 { opacity: 1; }
+  @media (min-width: 1024px) { .trend-plot.few .trend-val { opacity: 1; } } /* ช่วงสั้น (≤31 แท่ง) แสดงตัวเลขบนทุกแท่งบนจอกว้าง */
+  .trend-avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed #f59e0b; pointer-events: none; }
+  .trend-avg span { position: absolute; right: 0; top: -19px; font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 6px; background: #fffbeb; color: #b45309; font-weight: 600; }
+  .dark .trend-avg span { background: rgba(180,83,9,.3); color: #fcd34d; }
+  .trend-labels { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; margin-top: 4px; font-size: 10.5px; color: #64748b; text-align: center; white-space: nowrap; }
+  .heat { display: grid; grid-template-columns: 2.1rem repeat(8, minmax(0, 1fr)); gap: 3px; font-size: 11px; }
+  .heat-h { text-align: center; color: #64748b; font-size: 9.5px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
+  .heat-d { display: grid; place-items: center start; color: #64748b; font-weight: 500; }
+  .heat-c { aspect-ratio: 1.35 / 1; border-radius: 6px; display: grid; place-items: center; font-weight: 600; font-size: 11px; background: #f1f5f9; color: #94a3b8; }
+  .dark .heat-c { background: #1e293b; }
+  kbd { font-family: inherit; font-size: 10.5px; padding: 0 5px; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; }
+  .dark kbd { background: #1e293b; border-color: #475569; }
+  /* โหมดนำเสนอ */
+  .present-only { display: none; }
+  .present .present-only { display: inline-flex; }
+  .present .no-present { display: none !important; }
+  .present main { max-width: 1760px; }
+  .present .trend-plot { min-height: 260px; }
+  .present .ana-h { font-size: 1.1rem; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     .sp-bar.run > i { width: 100%; }
   }
 </style>
+<!-- Tailwind CSS v3.4 คอมไพล์เฉพาะคลาสที่ใช้จริง (ไม่โหลดจาก CDN) -->
+<style id="tw">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Sarabun,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.bottom-3{bottom:.75rem}.bottom-4{bottom:1rem}.left-1\/2{left:50%}.left-3{left:.75rem}.right-3{right:.75rem}.top-0{top:0}.top-1\/2{top:50%}.top-3{top:.75rem}.isolate{isolation:isolate}.z-10{z-index:10}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\[110\]{z-index:110}.col-span-2{grid-column:span 2/span 2}.m-2{margin:.5rem}.mx-0\.5{margin-left:.125rem;margin-right:.125rem}.mx-auto{margin-left:auto;margin-right:auto}.-mt-3{margin-top:-.75rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.ml-0\.5{margin-left:.125rem}.ml-1{margin-left:.25rem}.ml-1\.5{margin-left:.375rem}.mr-2{margin-right:.5rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-7{margin-top:1.75rem}.mt-8{margin-top:2rem}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-4{height:1rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-\[40vh\]{max-height:40vh}.max-h-\[92vh\]{max-height:92vh}.max-h-\[94vh\]{max-height:94vh}.min-h-0{min-height:0}.min-h-screen{min-height:100vh}.\!w-\[72px\]{width:72px!important}.\!w-auto{width:auto!important}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-16{width:4rem}.w-2\.5{width:.625rem}.w-28{width:7rem}.w-36{width:9rem}.w-4{width:1rem}.w-40{width:10rem}.w-48{width:12rem}.w-56{width:14rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0}.min-w-9{min-width:2.25rem}.min-w-\[1080px\]{min-width:1080px}.min-w-\[12rem\]{min-width:12rem}.min-w-\[150px\]{min-width:150px}.max-w-\[1500px\]{max-width:1500px}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.-translate-y-1\/2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-1\/2{--tw-translate-y:-50%}.translate-y-2{--tw-translate-y:0.5rem}.translate-y-2,.translate-y-4{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-4{--tw-translate-y:1rem}.scale-95{--tw-scale-x:.95;--tw-scale-y:.95}.scale-95,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.resize-none{resize:none}.resize-y{resize:vertical}.resize{resize:both}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-x-3{-moz-column-gap:.75rem;column-gap:.75rem}.gap-x-6{-moz-column-gap:1.5rem;column-gap:1.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.rounded-t-3xl{border-top-left-radius:1.5rem;border-top-right-radius:1.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-l-4{border-left-width:4px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129/var(--tw-border-opacity,1))}.border-indigo-100{--tw-border-opacity:1;border-color:rgb(224 231 255/var(--tw-border-opacity,1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254/var(--tw-border-opacity,1))}.border-indigo-300{--tw-border-opacity:1;border-color:rgb(165 180 252/var(--tw-border-opacity,1))}.border-indigo-600{--tw-border-opacity:1;border-color:rgb(79 70 229/var(--tw-border-opacity,1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-200\/70{border-color:rgba(226,232,240,.7)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.border-white\/60{border-color:hsla(0,0%,100%,.6)}.border-white\/70{border-color:hsla(0,0%,100%,.7)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.bg-indigo-50\/50{background-color:rgba(238,242,255,.5)}.bg-indigo-50\/60{background-color:rgba(238,242,255,.6)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-500{--tw-bg-opacity:1;background-color:rgb(100 116 139/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900\/60{background-color:rgba(15,23,42,.6)}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/10{background-color:hsla(0,0%,100%,.1)}.bg-white\/15{background-color:hsla(0,0%,100%,.15)}.bg-white\/20{background-color:hsla(0,0%,100%,.2)}.bg-white\/25{background-color:hsla(0,0%,100%,.25)}.bg-white\/60{background-color:hsla(0,0%,100%,.6)}.bg-white\/70{background-color:hsla(0,0%,100%,.7)}.bg-white\/80{background-color:hsla(0,0%,100%,.8)}.bg-white\/95{background-color:hsla(0,0%,100%,.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-indigo-50{--tw-gradient-from:#eef2ff var(--tw-gradient-from-position);--tw-gradient-to:rgba(238,242,255,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-indigo-500{--tw-gradient-from:#6366f1 var(--tw-gradient-from-position);--tw-gradient-to:rgba(99,102,241,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-slate-600{--tw-gradient-from:#475569 var(--tw-gradient-from-position);--tw-gradient-to:rgba(71,85,105,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-violet-50{--tw-gradient-to:rgba(245,243,255,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#f5f3ff var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-pink-50{--tw-gradient-to:#fdf2f8 var(--tw-gradient-to-position)}.to-purple-600{--tw-gradient-to:#9333ea var(--tw-gradient-to-position)}.to-slate-800{--tw-gradient-to:#1e293b var(--tw-gradient-to-position)}.to-transparent{--tw-gradient-to:transparent var(--tw-gradient-to-position)}.to-violet-600{--tw-gradient-to:#7c3aed var(--tw-gradient-to-position)}.p-0{padding:0}.p-1{padding:.25rem}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-10{padding-left:2.5rem;padding-right:2.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-16{padding-top:4rem;padding-bottom:4rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pb-6{padding-bottom:1.5rem}.pl-10{padding-left:2.5rem}.pl-2{padding-left:.5rem}.pl-4{padding-left:1rem}.pl-5{padding-left:1.25rem}.pr-2{padding-right:.5rem}.pr-4{padding-right:1rem}.pr-5{padding-right:1.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.font-display{font-family:Prompt,Sarabun,sans-serif}.font-sans{font-family:Sarabun,sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-6xl{font-size:3.75rem;line-height:1}.text-\[11\.5px\]{font-size:11.5px}.text-\[11px\]{font-size:11px}.text-\[12\.5px\]{font-size:12.5px}.text-\[13\.5px\]{font-size:13.5px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[17px\]{font-size:17px}.text-\[30px\]{font-size:30px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-6{line-height:1.5rem}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[\.35em\]{letter-spacing:.35em}.\!text-rose-600{--tw-text-opacity:1!important;color:rgb(225 29 72/var(--tw-text-opacity,1))!important}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-indigo-200\/80{color:rgba(199,210,254,.8)}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229/var(--tw-text-opacity,1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202/var(--tw-text-opacity,1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-white\/35{color:hsla(0,0%,100%,.35)}.text-white\/60{color:hsla(0,0%,100%,.6)}.text-white\/70{color:hsla(0,0%,100%,.7)}.text-white\/80{color:hsla(0,0%,100%,.8)}.text-white\/90{color:hsla(0,0%,100%,.9)}.accent-indigo-600{accent-color:#4f46e5}.opacity-0{opacity:0}.opacity-100{opacity:1}.opacity-40{opacity:.4}.opacity-50{opacity:.5}.opacity-70{opacity:.7}.opacity-80{opacity:.8}.opacity-90{opacity:.9}.opacity-95{opacity:.95}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgba(0,0,0,.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color)}.shadow-inner,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-md,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-indigo-500\/30{--tw-shadow-color:rgba(99,102,241,.3);--tw-shadow:var(--tw-shadow-colored)}.outline{outline-style:solid}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-indigo-500{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241/var(--tw-ring-opacity,1))}.ring-offset-1{--tw-ring-offset-width:1px}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-300{transition-duration:.3s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:-translate-y-0\.5:hover{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-indigo-400:hover{--tw-border-opacity:1;border-color:rgb(129 140 248/var(--tw-border-opacity,1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.hover\:bg-indigo-50:hover{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.hover\:bg-indigo-50\/60:hover{background-color:rgba(238,242,255,.6)}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.hover\:bg-white\/25:hover{background-color:hsla(0,0%,100%,.25)}.hover\:bg-white\/70:hover{background-color:hsla(0,0%,100%,.7)}.hover\:text-indigo-600:hover{--tw-text-opacity:1;color:rgb(79 70 229/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.hover\:opacity-90:hover{opacity:.9}.hover\:shadow-lg:hover{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.hover\:shadow-lg:hover,.hover\:shadow-xl:hover{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.hover\:shadow-xl:hover{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.active\:bg-indigo-50\/60:active{background-color:rgba(238,242,255,.6)}.disabled\:opacity-50:disabled{opacity:.5}.dark\:border-amber-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(146 64 14/var(--tw-border-opacity,1))}.dark\:border-emerald-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(6 95 70/var(--tw-border-opacity,1))}.dark\:border-indigo-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(67 56 202/var(--tw-border-opacity,1))}.dark\:border-indigo-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(55 48 163/var(--tw-border-opacity,1))}.dark\:border-rose-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(159 18 57/var(--tw-border-opacity,1))}.dark\:border-slate-600:is(.dark *){--tw-border-opacity:1;border-color:rgb(71 85 105/var(--tw-border-opacity,1))}.dark\:border-slate-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.dark\:border-slate-700\/60:is(.dark *){border-color:rgba(51,65,85,.6)}.dark\:border-slate-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.dark\:bg-amber-900\/20:is(.dark *){background-color:rgba(120,53,15,.2)}.dark\:bg-amber-900\/30:is(.dark *){background-color:rgba(120,53,15,.3)}.dark\:bg-emerald-900\/30:is(.dark *){background-color:rgba(6,78,59,.3)}.dark\:bg-indigo-900\/20:is(.dark *){background-color:rgba(49,46,129,.2)}.dark\:bg-indigo-900\/40:is(.dark *){background-color:rgba(49,46,129,.4)}.dark\:bg-rose-900\/30:is(.dark *){background-color:rgba(136,19,55,.3)}.dark\:bg-slate-100:is(.dark *){--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.dark\:bg-slate-600:is(.dark *){--tw-bg-opacity:1;background-color:rgb(71 85 105/var(--tw-bg-opacity,1))}.dark\:bg-slate-700:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.dark\:bg-slate-700\/70:is(.dark *){background-color:rgba(51,65,85,.7)}.dark\:bg-slate-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.dark\:bg-slate-800\/95:is(.dark *){background-color:rgba(30,41,59,.95)}.dark\:bg-slate-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.dark\:bg-slate-900\/40:is(.dark *){background-color:rgba(15,23,42,.4)}.dark\:bg-slate-900\/60:is(.dark *){background-color:rgba(15,23,42,.6)}.dark\:bg-slate-900\/70:is(.dark *){background-color:rgba(15,23,42,.7)}.dark\:from-indigo-900\/30:is(.dark *){--tw-gradient-from:rgba(49,46,129,.3) var(--tw-gradient-from-position);--tw-gradient-to:rgba(49,46,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.dark\:from-slate-800:is(.dark *){--tw-gradient-from:#1e293b var(--tw-gradient-from-position);--tw-gradient-to:rgba(30,41,59,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.dark\:via-slate-800:is(.dark *){--tw-gradient-to:rgba(30,41,59,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#1e293b var(--tw-gradient-via-position),var(--tw-gradient-to)}.dark\:to-slate-800:is(.dark *){--tw-gradient-to:#1e293b var(--tw-gradient-to-position)}.dark\:text-amber-200:is(.dark *){--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.dark\:text-amber-300:is(.dark *){--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.dark\:text-amber-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.dark\:text-emerald-300:is(.dark *){--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.dark\:text-emerald-400:is(.dark *){--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.dark\:text-indigo-300:is(.dark *){--tw-text-opacity:1;color:rgb(165 180 252/var(--tw-text-opacity,1))}.dark\:text-rose-200:is(.dark *){--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.dark\:text-rose-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.dark\:text-slate-100:is(.dark *){--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.dark\:text-slate-200:is(.dark *){--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.dark\:text-slate-300:is(.dark *){--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.dark\:text-slate-400:is(.dark *){--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.dark\:text-slate-600:is(.dark *){--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.dark\:text-slate-900:is(.dark *){--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.dark\:ring-offset-slate-900:is(.dark *){--tw-ring-offset-color:#0f172a}.dark\:hover\:bg-emerald-900\/30:hover:is(.dark *){background-color:rgba(6,78,59,.3)}.dark\:hover\:bg-indigo-900\/30:hover:is(.dark *){background-color:rgba(49,46,129,.3)}.dark\:hover\:bg-rose-900\/30:hover:is(.dark *){background-color:rgba(136,19,55,.3)}.dark\:hover\:bg-slate-700:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.dark\:hover\:bg-slate-700\/30:hover:is(.dark *){background-color:rgba(51,65,85,.3)}.dark\:hover\:bg-slate-700\/60:hover:is(.dark *){background-color:rgba(51,65,85,.6)}.dark\:hover\:bg-slate-800:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.dark\:active\:bg-slate-700\/30:active:is(.dark *){background-color:rgba(51,65,85,.3)}@media (min-width:640px){.sm\:inline-block{display:inline-block}.sm\:inline{display:inline}.sm\:h-\[94vh\]{height:94vh}.sm\:max-w-5xl{max-width:64rem}.sm\:max-w-6xl{max-width:72rem}.sm\:max-w-xl{max-width:36rem}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-7xl{font-size:4.5rem;line-height:1}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:block{display:block}.md\:inline{display:inline}.md\:hidden{display:none}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (min-width:1024px){.lg\:col-span-1{grid-column:span 1/span 1}.lg\:col-span-2{grid-column:span 2/span 2}.lg\:col-span-3{grid-column:span 3/span 3}.lg\:max-h-none{max-height:none}.lg\:w-80{width:20rem}.lg\:grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:flex-col{flex-direction:column}.lg\:border-l{border-left-width:1px}.lg\:border-t-0{border-top-width:0}}@media (min-width:1280px){.xl\:col-span-1{grid-column:span 1/span 1}.xl\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.xl\:flex-row{flex-direction:row}.xl\:items-center{align-items:center}}@media (min-width:1536px){.\32xl\:flex-row{flex-direction:row}}</style>
 </head>
 
 <body class="font-sans text-slate-800 dark:text-slate-100 transition-colors duration-300 min-h-screen">
@@ -167,7 +229,7 @@
     <div id="spBarWrap" class="mt-8 px-10"><div id="spBar" class="sp-bar"><i></i></div></div>
     <p id="spHint" class="sp-hint text-xs text-white/60 mt-4">กำลังเข้าสู่ระบบ... แตะเพื่อเข้าทันที</p>
   </div>
-  <p class="absolute bottom-3 inset-x-0 text-center text-[11px] text-white/35">SBK Daily Log v13</p>
+  <p class="absolute bottom-3 inset-x-0 text-center text-[11px] text-white/35">SBK Daily Log v14</p>
 </div>
 
 <!-- ================= พื้นหลังเคลื่อนไหว ================= -->
@@ -189,15 +251,16 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <button id="btnInstall" title="ติดตั้งแอปบนหน้าจอ" class="hidden h-10 px-3 rounded-xl border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition text-sm items-center gap-1.5">
+      <button id="btnExitPresent" class="present-only h-10 px-4 rounded-xl bg-rose-600 text-white font-medium shadow items-center gap-1.5 hover:bg-rose-700 transition">✕ <span>ออกจากโหมดนำเสนอ</span></button>
+      <button id="btnInstall" title="ติดตั้งแอปบนหน้าจอ" class="no-present hidden h-10 px-3 rounded-xl border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition text-sm items-center gap-1.5">
         <span>📲</span><span class="hidden md:inline">ติดตั้งแอป</span>
       </button>
-      <button id="btnLock" title="พักหน้าจอ" class="hidden sm:inline-block w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">🕒</button>
-      <button id="btnSheetStatus" title="ตั้งค่า Google Sheets" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm flex items-center gap-1.5">
+      <button id="btnLock" title="พักหน้าจอ" class="no-present hidden sm:inline-block w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">🕒</button>
+      <button id="btnSheetStatus" title="ตั้งค่า Google Sheets" class="no-present h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm flex items-center gap-1.5">
         <span>☁️</span><span id="sheetStatusText" class="hidden sm:inline">Google Sheets</span>
       </button>
       <button id="btnTheme" title="สลับโหมดมืด/สว่าง" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">🌙</button>
-      <button id="btnNew" class="px-4 h-10 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-medium shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition flex items-center gap-1.5">
+      <button id="btnNew" class="no-present px-4 h-10 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-medium shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition flex items-center gap-1.5">
         <span class="text-lg leading-none">＋</span><span class="hidden sm:inline">บันทึกเหตุการณ์</span>
       </button>
     </div>
@@ -206,32 +269,60 @@
 
 <main class="max-w-[1500px] mx-auto px-4 sm:px-6 py-6 space-y-5">
 
-  <!-- ================= KPI ================= -->
-  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <div class="kpi rounded-2xl p-4 text-white shadow-lg bg-gradient-to-br from-indigo-500 to-purple-600">
-      <p class="text-xs opacity-90">📚 บันทึกทั้งหมด</p>
-      <p class="text-2xl sm:text-3xl font-bold font-display"><span id="statTotal">0</span> <span class="text-sm font-normal">เหตุการณ์</span></p>
+  <!-- ================= KPI: เทียบช่วงเวลาเท่ากันเสมอ (งวดที่ยังไม่จบเทียบถึงเวลาเดียวกันของงวดก่อน) ================= -->
+  <section id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="kpi-card" style="--kc:#4f46e5; --kc2:#8b5cf6">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0"><p class="text-[12.5px] font-medium text-white/90">บันทึกทั้งหมด</p>
+          <p class="mt-1 font-display font-bold text-[30px] leading-none tabular-nums"><span id="statTotal">0</span><span class="hidden sm:inline ml-1.5 text-sm font-normal text-white/80">เหตุการณ์</span></p></div>
+        <span class="kpi-ico">📚</span>
+      </div>
+      <p id="statTotalSub" class="kpi-sub"></p>
+      <div id="sparkTotal" class="kpi-spark" aria-hidden="true"></div>
     </div>
-    <div class="kpi rounded-2xl p-4 text-white shadow-lg bg-gradient-to-br from-sky-500 to-blue-600">
-      <p class="text-xs opacity-90">📅 วันนี้</p>
-      <p class="text-2xl sm:text-3xl font-bold font-display"><span id="statToday">0</span> <span class="text-sm font-normal">เหตุการณ์</span></p>
+    <div class="kpi-card" style="--kc:#0369a1; --kc2:#3b82f6">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0"><p class="text-[12.5px] font-medium text-white/90">วันนี้</p>
+          <p class="mt-1 font-display font-bold text-[30px] leading-none tabular-nums"><span id="statToday">0</span><span class="hidden sm:inline ml-1.5 text-sm font-normal text-white/80">เหตุการณ์</span></p></div>
+        <span class="kpi-ico">📅</span>
+      </div>
+      <p id="statTodaySub" class="kpi-sub"></p>
+      <div id="sparkToday" class="kpi-spark" aria-hidden="true"></div>
     </div>
-    <div class="kpi rounded-2xl p-4 text-white shadow-lg bg-gradient-to-br from-emerald-500 to-teal-600">
-      <p class="text-xs opacity-90">🗓️ เดือนนี้</p>
-      <p class="text-2xl sm:text-3xl font-bold font-display"><span id="statMonth">0</span> <span class="text-sm font-normal">เหตุการณ์</span></p>
+    <div class="kpi-card" style="--kc:#0f766e; --kc2:#10b981">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0"><p class="text-[12.5px] font-medium text-white/90">สัปดาห์นี้</p>
+          <p class="mt-1 font-display font-bold text-[30px] leading-none tabular-nums"><span id="statWeek">0</span><span class="hidden sm:inline ml-1.5 text-sm font-normal text-white/80">เหตุการณ์</span></p></div>
+        <span class="kpi-ico">🗓️</span>
+      </div>
+      <p id="statWeekSub" class="kpi-sub"></p>
+      <div id="sparkWeek" class="kpi-spark" aria-hidden="true"></div>
     </div>
-    <div class="kpi rounded-2xl p-4 text-white shadow-lg bg-gradient-to-br from-orange-500 to-rose-500 min-w-0">
-      <p class="text-xs opacity-90">🏆 หัวข้อที่พบบ่อยสุดเดือนนี้</p>
-      <p id="statTopCat" class="font-display font-semibold text-base sm:text-lg leading-snug truncate">—</p>
-      <p id="statTopCount" class="text-xs opacity-90"></p>
+    <div class="kpi-card" style="--kc:#c2410c; --kc2:#f97316">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0"><p class="text-[12.5px] font-medium text-white/90">เดือนนี้</p>
+          <p class="mt-1 font-display font-bold text-[30px] leading-none tabular-nums"><span id="statMonth">0</span><span class="hidden sm:inline ml-1.5 text-sm font-normal text-white/80">เหตุการณ์</span></p></div>
+        <span class="kpi-ico">📆</span>
+      </div>
+      <p id="statMonthSub" class="kpi-sub"></p>
+      <div id="sparkMonth" class="kpi-spark" aria-hidden="true"></div>
+    </div>
+    <div class="kpi-card col-span-2 lg:col-span-1 min-w-0" style="--kc:#be123c; --kc2:#ec4899">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0"><p class="text-[12.5px] font-medium text-white/90">หัวข้อที่พบบ่อยสุดเดือนนี้</p>
+          <p id="statTopCat" class="mt-1.5 font-display font-semibold text-[17px] leading-snug truncate">—</p></div>
+        <span class="kpi-ico">🏆</span>
+      </div>
+      <p id="statTopCount" class="kpi-sub"></p>
+      <div id="statTopBar" class="mt-3 h-2 rounded-full bg-white/25 overflow-hidden"><i class="block h-full rounded-full bg-white"></i></div>
     </div>
   </section>
 
   <!-- ================= ค้นหา + ตัวกรอง ================= -->
   <section class="glass rounded-2xl shadow-sm border border-white/70 dark:border-slate-700 p-4 space-y-3">
-    <div class="relative">
+    <div class="relative no-present">
       <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
-      <input id="searchInput" type="search" placeholder="ค้นหาจากหัวข้อ รายละเอียด ผู้แจ้ง หรือหมายเหตุ..." class="inp pl-10">
+      <input id="searchInput" type="search" placeholder="ค้นหาจากหัวข้อ รายละเอียด ผู้แจ้ง หรือหมายเหตุ...  (กด / เพื่อค้นหา)" class="inp pl-10">
     </div>
     <!-- ช่วงวัน + ตัวกรอง อยู่แถวเดียวกันบนจอกว้าง (≥1280px) จอเล็กจะตัดลงบรรทัดใหม่อัตโนมัติ -->
     <div class="flex flex-col xl:flex-row xl:items-center gap-2">
@@ -248,21 +339,54 @@
   <!-- ================= สรุปตามหัวข้อเหตุการณ์ (แตะเพื่อกรอง) ================= -->
   <section id="topicSummary" class="flex flex-wrap gap-2"></section>
 
+  <!-- ================= ภาพรวมการวิเคราะห์ (ใช้รายการชุดเดียวกับตาราง) ================= -->
+  <section id="anaPanel" class="dash-card overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-200/70 dark:border-slate-700">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 shrink-0 rounded-2xl grid place-items-center text-xl text-white bg-gradient-to-br from-indigo-500 to-violet-600 shadow-md shadow-indigo-500/30">📊</div>
+        <div class="min-w-0">
+          <h2 class="font-display font-semibold text-lg leading-tight">ภาพรวมการวิเคราะห์</h2>
+          <p id="anaScope" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <button id="btnShare" class="btn-soft">🖼️ <span>แชร์สรุป</span></button>
+        <button id="btnPresent" class="no-present btn-soft">📽️ <span>โหมดนำเสนอ</span></button>
+        <button id="btnAnaToggle" class="no-present btn-soft"></button>
+      </div>
+    </div>
+    <div id="anaBody" class="p-4 sm:p-5 space-y-4">
+      <div id="anaStrip" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+      <div class="grid lg:grid-cols-5 gap-4">
+        <div class="ana-box lg:col-span-3 flex flex-col"><h3 class="ana-h">📈 แนวโน้ม<span id="anaTrendUnit"></span></h3><div id="anaTrend" class="flex-1 flex flex-col"></div></div>
+        <div class="ana-box lg:col-span-2"><h3 class="ana-h">🏷️ สัดส่วนตามหัวข้อ <span class="font-normal text-xs text-slate-400">(แตะเพื่อกรอง)</span></h3><div id="anaDonut"></div></div>
+      </div>
+      <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="ana-box"><h3 class="ana-h">🏢 แยกตามชั้น / พื้นที่</h3><div id="anaFloor" class="space-y-2.5"></div></div>
+        <div class="ana-box"><h3 class="ana-h">🕒 วันและช่วงเวลาที่เกิดบ่อย</h3><div id="anaHeat"></div></div>
+        <div class="ana-box md:col-span-2 xl:col-span-1"><h3 class="ana-h">✍️ ผู้แจ้ง</h3><div id="anaRep" class="space-y-2.5"></div></div>
+      </div>
+      <div class="ana-box"><h3 class="ana-h">💡 ข้อสังเกตอัตโนมัติ <span class="font-normal text-xs text-slate-400">(คำนวณจากข้อมูลในช่วงที่เลือก)</span></h3><ul id="anaInsights" class="grid lg:grid-cols-2 gap-x-6"></ul></div>
+    </div>
+  </section>
+
   <!-- ================= แถบเครื่องมือ ================= -->
-  <section class="flex flex-wrap items-center justify-between gap-2">
-    <p id="resultInfo" class="text-sm text-slate-600 dark:text-slate-400"></p>
+  <section class="no-present flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2 min-w-0"><p id="resultInfo" class="text-sm text-slate-600 dark:text-slate-400"></p>
+      <button id="btnClear" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-200 dark:border-rose-800 transition">✕ ล้างตัวกรอง</button></div>
     <div class="flex flex-wrap gap-2">
       <button id="btnPull" class="glass px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1.5">🔄 <span>ดึงข้อมูลล่าสุด</span></button>
+      <button id="btnCsv" title="ส่งออกรายการตามตัวกรองเป็นไฟล์ Excel (CSV)" class="glass px-3 py-2 text-sm rounded-xl border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition">📗 Excel</button>
       <button id="btnExportJson" class="glass px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition">⬇️ สำรอง</button>
       <button id="btnImportJson" class="glass px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition">⬆️ นำเข้า</button>
       <button id="btnReport" class="px-3 py-2 text-sm rounded-xl bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition flex items-center gap-1.5">📑 <span>รายงานสรุป A4</span></button>
       <input id="fileImport" type="file" accept="application/json,.json" class="hidden">
     </div>
   </section>
-  <p id="pullInfo" class="-mt-3 text-xs text-slate-500 dark:text-slate-400"></p>
+  <p id="pullInfo" class="no-present -mt-3 text-xs text-slate-500 dark:text-slate-400"></p>
 
   <!-- ตารางประวัติบันทึกเหตุการณ์ (จอเล็กแสดงเป็นการ์ด) -->
-  <section id="listPanel" class="glass rounded-3xl border border-white/70 dark:border-slate-700 shadow-sm overflow-hidden">
+  <section id="listPanel" class="no-present glass rounded-3xl border border-white/70 dark:border-slate-700 shadow-sm overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-200/70 dark:border-slate-700">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-11 h-11 shrink-0 rounded-2xl grid place-items-center text-xl text-white bg-gradient-to-br from-slate-600 to-slate-800 shadow-md">📋</div>
@@ -289,7 +413,7 @@
   </section>
 </main>
 
-<footer class="text-center text-xs text-slate-500 dark:text-slate-400 py-8">SBK Daily Log v13 · ข้อมูลซิงก์กับ Google Sheets อัตโนมัติ (ส่งขึ้นและดึงกลับ) · แนะนำให้สำรอง JSON เป็นระยะ</footer>
+<footer class="no-present text-center text-xs text-slate-500 dark:text-slate-400 py-8">SBK Daily Log v14 · ข้อมูลซิงก์กับ Google Sheets อัตโนมัติ (ส่งขึ้นและดึงกลับ) · แนะนำให้สำรอง JSON เป็นระยะ<br><span class="opacity-80">คีย์ลัด: <kbd>N</kbd> บันทึกใหม่ · <kbd>/</kbd> ค้นหา · <kbd>P</kbd> โหมดนำเสนอ</span></footer>
 </div>
 
 <!-- ================= Modal: เพิ่ม/แก้ไขบันทึก (ช่องตรงกับหัวคอลัมน์ในชีต) ================= -->
@@ -494,6 +618,24 @@
   </div>
 </div>
 
+<!-- ================= Modal: แชร์สรุป (ภาพ PNG + ข้อความ LINE) ================= -->
+<div id="shareModal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="modal-backdrop absolute inset-0 bg-slate-900/60 backdrop-blur-sm opacity-0" data-close="shareModal"></div>
+  <div class="modal-panel relative w-full sm:max-w-5xl max-h-[94vh] overflow-y-auto bg-white dark:bg-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl opacity-0 translate-y-4 scale-95">
+    <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95">
+      <h2 class="font-display font-semibold text-lg">🖼️ แชร์สรุปภาพรวม</h2>
+      <button data-close="shareModal" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="ปิด">✕</button>
+    </div>
+    <div class="p-5 grid lg:grid-cols-5 gap-5">
+      <div class="lg:col-span-3"><p class="text-sm font-medium mb-2">ตัวอย่างภาพ (ตามตัวกรองปัจจุบัน)</p><div id="shareImg"></div>
+        <button id="btnShareSave" class="mt-3 w-full h-11 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-medium shadow disabled:opacity-50">⬇️ บันทึกภาพ PNG</button></div>
+      <div class="lg:col-span-2 flex flex-col"><p class="text-sm font-medium mb-2">ข้อความสรุปสำหรับ LINE</p>
+        <textarea id="shareText" readonly rows="16" class="inp text-[13px] leading-6 flex-1 resize-none font-sans"></textarea>
+        <button id="btnShareCopy" class="mt-3 w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow">📋 คัดลอกข้อความ</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[110] flex flex-col gap-2 items-center w-full px-4 pointer-events-none"></div>
 <div id="reportHost" style="position:absolute; left:-10000px; top:0;"></div>
 
@@ -505,7 +647,7 @@
    ===================================================================== */
 
 /* ---------- 1) ค่าคงที่ ---------- */
-const APP_VERSION  = 'v13';
+const APP_VERSION  = 'v14';
 // เวอร์ชัน Code.gs ที่ต้องมี: เขียนข้อมูล (9 คอลัมน์) ได้ตั้งแต่ v5, ดึงข้อมูลกลับจากชีตได้ตั้งแต่ v6
 const BACKEND_MIN_WRITE = 5, BACKEND_MIN_PULL = 6;
 // Web App URL ของ Code.gs — ฝังถาวร ทุกเครื่องที่เปิดแอปจะส่ง/ดึงข้อมูลจากชีตเดียวกัน
@@ -917,15 +1059,7 @@ function inRange(d) {
 }
 // ตัวกรองทั้งหมดยกเว้นหัวข้อ — ใช้คำนวณชิปสรุปตามหัวข้อ (ให้ตัวเลขบนชิปตรงกับผลเมื่อแตะ)
 function baseFiltered() {
-  const q = searchText.trim().toLowerCase();
-  return entries.filter(e => {
-    const d = new Date(e.datetime);
-    return inRange(d)
-      && (!filterMonth || monthKey(d) === filterMonth)
-      && (!filterReporter || e.reporter === filterReporter)
-      && (!filterFloor || (e.floor || '-') === filterFloor)
-      && (!q || [e.title, e.content, e.reporter, e.note, floorLabel(e.floor)].some(v => (v || '').toLowerCase().includes(q)));
-  });
+  return entries.filter(e => { const d = new Date(e.datetime); return inRange(d) && (!filterMonth || monthKey(d) === filterMonth) && matchNonDate(e, false); });
 }
 function getFiltered() {
   return baseFiltered().filter(e => !filterTopic || topicOf(e.title).label === filterTopic)
@@ -952,12 +1086,23 @@ function countStats() {
   return { total: entries.length, today: entries.filter(e => sameDay(new Date(e.datetime), now)).length, month: monthList.length, top };
 }
 function renderStats() {
-  const s = countStats();
-  $('statTotal').textContent = s.total.toLocaleString('th-TH');
-  $('statToday').textContent = s.today.toLocaleString('th-TH');
-  $('statMonth').textContent = s.month.toLocaleString('th-TH');
-  $('statTopCat').textContent = s.top ? `${topicOf(s.top[0]).icon} ${s.top[0]}` : '—';
-  $('statTopCount').textContent = s.top ? `${s.top[1].toLocaleString('th-TH')} ครั้ง (${Math.round(s.top[1] / s.month * 100)}% ของเดือน)` : 'ยังไม่มีบันทึกเดือนนี้';
+  const k = kpiModel();
+  $('statTotal').textContent = fmtN(k.total);
+  $('statToday').textContent = fmtN(k.today);
+  $('statWeek').textContent = fmtN(k.week);
+  $('statMonth').textContent = fmtN(k.month);
+  $('statTotalSub').innerHTML = k.first ? `<span class="truncate">ตั้งแต่ ${fmtShortTh(k.first)} · มีบันทึก ${fmtN(k.days)} วัน</span>` : '<span>ยังไม่มีบันทึก</span>';
+  const t = sheetTime(new Date());
+  $('statTodaySub').innerHTML = deltaHtml(k.today, k.todayPrev, `เมื่อวานถึง ${t}`);
+  $('statWeekSub').innerHTML = deltaHtml(k.week, k.weekPrev, 'สัปดาห์ก่อน (ช่วงเท่ากัน)');
+  $('statMonthSub').innerHTML = deltaHtml(k.month, k.monthPrev, 'เดือนก่อน (ช่วงเท่ากัน)');
+  $('sparkTotal').innerHTML = sparkHtml(k.sTotal); $('sparkTotal').title = '14 วันล่าสุด';
+  $('sparkToday').innerHTML = sparkHtml(k.sToday); $('sparkToday').title = 'รายชั่วโมงวันนี้';
+  $('sparkWeek').innerHTML = sparkHtml(k.sWeek); $('sparkWeek').title = 'รายวัน จันทร์–อาทิตย์';
+  $('sparkMonth').innerHTML = sparkHtml(k.sMonth); $('sparkMonth').title = 'รายวันเดือนนี้';
+  $('statTopCat').textContent = k.top ? `${topicOf(k.top[0]).icon} ${k.top[0]}` : '—';
+  $('statTopCount').innerHTML = k.top ? `<span class="truncate">${fmtN(k.top[1])} ครั้ง · ${pctOf(k.top[1], k.month)} ของเดือนนี้</span>` : '<span>ยังไม่มีบันทึกเดือนนี้</span>';
+  $('statTopBar').firstElementChild.style.width = k.top ? `${k.top[1] / k.month * 100}%` : '0';
 }
 const chipClass = (active) => 'px-3 py-1.5 rounded-full text-sm border transition ' + (active
   ? 'bg-indigo-600 text-white border-indigo-600 shadow'
@@ -1029,7 +1174,7 @@ function topicCell(e) {
 function renderRow(e, no) {
   const d = new Date(e.datetime), t = topicOf(e.title), open = expanded.has(e.id);
   const long = e.content.length > 140 || (e.content.match(/\n/g) || []).length > 1;
-  return `<tr data-id="${e.id}" class="group border-b border-slate-100 dark:border-slate-700/60 hover:bg-indigo-50/60 dark:hover:bg-slate-700/30 cursor-pointer transition">
+  return `<tr data-id="${esc(e.id)}" class="group border-b border-slate-100 dark:border-slate-700/60 hover:bg-indigo-50/60 dark:hover:bg-slate-700/30 cursor-pointer transition">
       <td class="pl-4 pr-2 py-3 align-top text-slate-400 tabular-nums border-l-4" style="border-left-color:${t.color}">${no}</td>
       <td class="px-3 py-3 align-top whitespace-nowrap"><p class="font-semibold text-[13.5px]">${fmtShortTh(d)}</p><p class="text-xs text-slate-500 dark:text-slate-400">${sheetTime(d)} · ${fmtWeekday(d)}</p></td>
       <td class="px-3 py-3 align-top">${floorPill(e.floor)}</td>
@@ -1048,7 +1193,7 @@ function renderRow(e, no) {
 function renderMobileCard(e, no) {
   const d = new Date(e.datetime), t = topicOf(e.title), open = expanded.has(e.id);
   const long = e.content.length > 120 || (e.content.match(/\n/g) || []).length > 2;
-  return `<article data-id="${e.id}" class="p-4 border-b border-slate-100 dark:border-slate-700/60 border-l-4 cursor-pointer active:bg-indigo-50/60 dark:active:bg-slate-700/30" style="border-left-color:${t.color}">
+  return `<article data-id="${esc(e.id)}" class="p-4 border-b border-slate-100 dark:border-slate-700/60 border-l-4 cursor-pointer active:bg-indigo-50/60 dark:active:bg-slate-700/30" style="border-left-color:${t.color}">
       <div class="flex items-start justify-between gap-3">
         ${topicCell(e)}
         <div class="text-right shrink-0"><p class="font-display font-bold text-lg leading-none tabular-nums" style="color:${t.color}">${fmtClock(d).replace(':', '.')}</p><p class="text-[11px] text-slate-500 mt-1">${fmtShortTh(d)}</p></div>
@@ -1072,13 +1217,17 @@ function renderPager(total) {
 }
 function renderList() {
   renderTopicSummary();
-  let list = getFiltered();
+  const filtered = getFiltered();
+  renderAnalytics(filtered); // ใช้รายการเดียวกับตาราง → ตัวเลขกราฟ = จำนวนแถวที่เห็น
+  let list = filtered;
   if (listSort === 'asc') list = list.slice().reverse(); // getFiltered เรียงใหม่→เก่าอยู่แล้ว
-  const hasFilter = searchText.trim() || filterRange || filterMonth || filterReporter || filterFloor || filterTopic;
+  const hasFilter = anyFilter();
+  $('btnClear').classList.toggle('hidden', !hasFilter);
   const days = new Set(list.map(e => dayKey(new Date(e.datetime)))).size;
   $('resultInfo').textContent = entries.length ? `พบ ${list.length.toLocaleString('th-TH')} เหตุการณ์ ใน ${days.toLocaleString('th-TH')} วัน (ทั้งหมด ${entries.length.toLocaleString('th-TH')})` : '';
   $('emptyState').classList.toggle('hidden', list.length > 0);
   $('listPanel').classList.toggle('hidden', !list.length);
+  $('anaPanel').classList.toggle('hidden', !entries.length);
   $('btnSort').textContent = listSort === 'desc' ? '⬇️ ใหม่ → เก่า' : '⬆️ เก่า → ใหม่';
   $('pageSize').value = String(pageSize);
   if (!list.length) {
@@ -1125,8 +1274,381 @@ function renderList() {
   renderPager(list.length);
 }
 
+/* ---------- 7.5) แดชบอร์ดวิเคราะห์ (v14) ----------
+   หลักการ: ตัวเลขทุกจุด (หน้าจอ / ภาพแชร์ / ข้อความ LINE) มาจาก buildAnalytics() ฟังก์ชันเดียว
+   และใช้รายการชุดเดียวกับตาราง (getFiltered) → ตัวเลขบนกราฟตรงกับจำนวนแถวในตารางเสมอ */
+const ANA_KEY = 'workJournal.anaOpen';
+const HEAT_BANDS = ['00–03', '03–06', '06–09', '09–12', '12–15', '15–18', '18–21', '21–24'];
+const HEAT_BAND_TXT = ['00.00–02.59 น.', '03.00–05.59 น.', '06.00–08.59 น.', '09.00–11.59 น.', '12.00–14.59 น.', '15.00–17.59 น.', '18.00–20.59 น.', '21.00–23.59 น.'];
+const DOW_MON = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];            // แถวฮีตแมป เริ่มวันจันทร์
+const DOW_MON_FULL = ['วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์', 'วันอาทิตย์'];
+const fmtN = (n) => Number(n || 0).toLocaleString('th-TH');
+const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString('th-TH', { maximumFractionDigits: 1 });
+let presenting = false;
+
+// ตัวกรองที่ไม่เกี่ยวกับวันที่ (ค้นหา / ผู้แจ้ง / ชั้น / หัวข้อ) — ใช้ทั้งรายการปัจจุบันและการเทียบช่วงก่อนหน้า
+function matchNonDate(e, withTopic = true) {
+  const q = searchText.trim().toLowerCase();
+  return (!filterReporter || e.reporter === filterReporter)
+    && (!filterFloor || (e.floor || '-') === filterFloor)
+    && (!withTopic || !filterTopic || topicOf(e.title).label === filterTopic)
+    && (!q || [e.title, e.content, e.reporter, e.note, floorLabel(e.floor)].some(v => (v || '').toLowerCase().includes(q)));
+}
+
+// ขอบเขตเวลาของมุมมองปัจจุบัน + ช่วงก่อนหน้าที่ "ยาวเท่ากัน" (งวดที่ยังไม่จบเทียบถึงเวลาเดียวกัน ไม่เทียบกับงวดเต็ม)
+function scopeOf(list) {
+  const now = new Date(), today = startOfDay(now);
+  const mk = (start, end, unit, label, prev, prevLabel) => ({ start, end, cut: end > now ? now : end, unit, label, prev, prevLabel });
+  const monthScope = (y, m, label) => {
+    const s = new Date(y, m, 1), e = new Date(y, m + 1, 1), ps = new Date(y, m - 1, 1);
+    const live = now >= s && now < e;
+    // เดือนปัจจุบัน: เทียบเดือนก่อนตั้งแต่วันที่ 1 ถึงจำนวนเวลาที่ผ่านไปเท่ากัน (ไม่เกินสิ้นเดือนก่อน)
+    const pe = live ? new Date(Math.min(ps.getTime() + (now - s), s.getTime())) : s;
+    return mk(s, e, 'day', label, { start: ps, end: pe }, live ? 'เดือนก่อนในช่วงวันเท่ากัน' : 'เดือนก่อนหน้า');
+  };
+  if (filterRange === 'today') return mk(today, addDays(today, 1), 'hour', `วันนี้ (${fmtShortTh(today)})`, { start: addDays(today, -1), end: new Date(now - 864e5) }, 'เมื่อวานถึงเวลาเดียวกัน');
+  if (filterRange === 'yesterday') { const y = addDays(today, -1); return mk(y, today, 'hour', `เมื่อวาน (${fmtShortTh(y)})`, { start: addDays(today, -2), end: y }, 'วันก่อนหน้า'); }
+  if (filterRange === 'week') { const s = startOfWeek(today); return mk(s, addDays(s, 7), 'day', `สัปดาห์นี้ (${fmtShortTh(s)} – ${fmtShortTh(addDays(s, 6))})`, { start: addDays(s, -7), end: new Date(now - 7 * 864e5) }, 'สัปดาห์ก่อนถึงเวลาเดียวกัน'); }
+  if (filterRange === 'month') return monthScope(now.getFullYear(), now.getMonth(), `เดือนนี้ (${fmtMonth(now.getFullYear(), now.getMonth())})`);
+  if (filterMonth) { const [y, m] = filterMonth.split('-').map(Number); return monthScope(y, m - 1, fmtMonth(y, m - 1)); }
+  // ทั้งหมด: ตั้งแต่บันทึกแรกของรายการถึงวันนี้ ไม่มีการเทียบ (ไม่มีช่วงก่อนหน้าที่ยาวเท่ากัน)
+  const first = list.length ? startOfDay(new Date(list[list.length - 1].datetime)) : today;
+  const span = Math.round((addDays(today, 1) - first) / 864e5);
+  return { start: first, end: addDays(today, 1), cut: now, unit: span > 120 ? 'month' : 'day', label: list.length ? `ทั้งหมด (${fmtShortTh(first)} – ${fmtShortTh(today)})` : 'ทั้งหมด', prev: null, prevLabel: '' };
+}
+
+function scopeFilterText() {
+  const parts = [];
+  if (filterTopic) parts.push(`หัวข้อ: ${filterTopic}`);
+  if (filterFloor) parts.push(`ชั้น: ${filterFloor === '-' ? 'ไม่ระบุ' : floorLabel(filterFloor)}`);
+  if (filterReporter) parts.push(`ผู้แจ้ง: ${filterReporter}`);
+  if (searchText.trim()) parts.push(`ค้นหา "${searchText.trim()}"`);
+  if (filterRange && filterMonth) parts.push(`เดือน: ${fmtMonth(...filterMonth.split('-').map((v, i) => i ? Number(v) - 1 : Number(v)))}`);
+  return parts;
+}
+
+// แบ่งช่วงเวลาเป็นแท่งกราฟ: รายชั่วโมง (มุมมอง 1 วัน) / รายวัน / รายเดือน (ช่วงยาวเกิน 120 วัน)
+function buildBuckets(list, sc) {
+  const now = new Date(), b = [], idx = new Map();
+  if (sc.unit === 'hour') {
+    for (let h = 0; h < 24; h++) { const s = new Date(sc.start.getFullYear(), sc.start.getMonth(), sc.start.getDate(), h); idx.set(h, b.length); b.push({ label: pad(h), tip: `${pad(h)}.00–${pad(h)}.59 น.`, count: 0, future: s > now }); }
+    list.forEach(e => { const i = idx.get(new Date(e.datetime).getHours()); if (i != null) b[i].count++; });
+  } else if (sc.unit === 'day') {
+    for (let d = sc.start; d < sc.end; d = addDays(d, 1)) { idx.set(dayKey(d), b.length); b.push({ label: d.getDate() === 1 ? `1 ${TH_MONTHS_SHORT[d.getMonth()]}` : String(d.getDate()), tip: fmtDate(d), date: d, count: 0, future: d > now }); }
+    list.forEach(e => { const i = idx.get(dayKey(new Date(e.datetime))); if (i != null) b[i].count++; });
+  } else {
+    for (let d = new Date(sc.start.getFullYear(), sc.start.getMonth(), 1); d < sc.end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      idx.set(monthKey(d), b.length); b.push({ label: `${TH_MONTHS_SHORT[d.getMonth()]}${String(d.getFullYear() + 543).slice(2)}`, tip: fmtMonth(d.getFullYear(), d.getMonth()), count: 0, future: d > now });
+    }
+    list.forEach(e => { const i = idx.get(monthKey(new Date(e.datetime))); if (i != null) b[i].count++; });
+  }
+  return b;
+}
+
+function buildAnalytics(list) {
+  const sc = scopeOf(list), n = list.length, now = new Date();
+  // วันก่อนเริ่มใช้ระบบ (ก่อนบันทึกแรกสุดของทั้งระบบ) = "ไม่มีข้อมูล" ไม่ใช่ "ศูนย์" → ไม่นับเป็นตัวหาร และไม่เทียบกับช่วงนั้น
+  const firstEver = entries.length ? startOfDay(new Date(Math.min(...entries.map(e => new Date(e.datetime).getTime())))) : startOfDay(now);
+  const effStart = sc.start < firstEver ? firstEver : sc.start;
+  const buckets = buildBuckets(list, sc);
+  buckets.forEach(x => { if (x.date && x.date < firstEver) x.nodata = true; });
+  const max = Math.max(0, ...buckets.map(x => x.count));
+  // จำนวนวันที่ผ่านไปจริงในช่วง (รวมวันนี้) — ใช้เป็นตัวหารค่าเฉลี่ยต่อวัน วันในอนาคตไม่ถูกนับ
+  // = จำนวนวันปฏิทินตั้งแต่วันเริ่มถึงวันสุดท้ายที่ผ่านมาแล้ว (งวดที่จบแล้ว = ถึงวันสุดท้ายของงวด)
+  const lastDay = startOfDay(sc.cut >= sc.end ? addDays(sc.end, -1) : sc.cut);
+  const elapsedDays = sc.unit === 'hour' ? 1 : Math.max(1, Math.round((lastDay - effStart) / 864e5) + 1);
+  const activeDays = new Set(list.map(e => dayKey(new Date(e.datetime)))).size;
+  const topics = countBy(list, e => topicOf(e.title).label);
+  const floors = countBy(list, e => e.floor ? floorLabel(e.floor) : 'ไม่ระบุชั้น');
+  const reporters = countBy(list, e => e.reporter || '-');
+  const heat = Array.from({ length: 7 }, () => Array(8).fill(0));
+  list.forEach(e => { const d = new Date(e.datetime); heat[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 3)]++; });
+  const bandSum = HEAT_BANDS.map((_, c) => heat.reduce((s, r) => s + r[c], 0));
+  const dowSum = heat.map(r => r.reduce((s, v) => s + v, 0));
+  const argmax = (a) => a.reduce((bi, v, i) => v > a[bi] ? i : bi, 0);
+  let compare = null;
+  // เลือกทั้ง "ช่วงวัน" และ "เดือน" พร้อมกัน → ไม่มีช่วงเปรียบเทียบที่มีความหมาย · ช่วงก่อนหน้าอยู่ก่อนเริ่มใช้ระบบ → ไม่เทียบ
+  if (sc.prev && !(filterRange && filterMonth) && sc.prev.end > firstEver) {
+    const prevCount = entries.filter(e => { const d = new Date(e.datetime); return d >= sc.prev.start && d < sc.prev.end && matchNonDate(e); }).length;
+    compare = { prevCount, diff: n - prevCount, pct: prevCount ? (n - prevCount) / prevCount * 100 : null, label: sc.prevLabel };
+  }
+  const m = { sc, n, buckets, firstEver, partial: sc.unit !== 'hour' && sc.start < firstEver, max, elapsedDays, activeDays, avgPerDay: n / elapsedDays, topics, floors, reporters, heat, heatMax: Math.max(0, ...heat.flat()),
+    bandSum, dowSum, bandTop: n ? argmax(bandSum) : -1, dowTop: n ? argmax(dowSum) : -1, compare, filters: scopeFilterText(), at: now,
+    pending: list.filter(e => e.sync !== 'ok').length, unknownFloor: list.filter(e => !e.floor).length, custom: list.filter(e => topicOf(e.title) === OTHER_TOPIC).length };
+  m.insights = buildInsights(m);
+  return m;
+}
+
+const pctOf = (k, n) => n ? `${fmt1(k / n * 100)}%` : '0%';
+function compareText(c) {
+  if (!c) return '';
+  if (!c.prevCount && !c.diff) return `เท่ากับ${c.label} (ไม่มีเหตุการณ์ทั้งสองช่วง)`;
+  if (!c.prevCount) return `${c.label}ไม่มีบันทึก (ช่วงนี้ ${fmtN(c.diff)} เหตุการณ์)`;
+  if (!c.diff) return `เท่ากับ${c.label} (${fmtN(c.prevCount)} เหตุการณ์)`;
+  return `${c.diff > 0 ? 'เพิ่มขึ้น' : 'ลดลง'} ${fmtN(Math.abs(c.diff))} เหตุการณ์ (${c.diff > 0 ? '+' : '−'}${fmt1(Math.abs(c.pct))}%) จาก${c.label} (${fmtN(c.prevCount)})`;
+}
+
+// ข้อสังเกต: ทุกประโยคมาจากตัวเลขที่คำนวณได้ ไม่สรุปแนวโน้มเมื่อข้อมูลน้อยกว่า 3 วัน
+function buildInsights(m) {
+  const out = [], n = m.n;
+  if (!n) return out;
+  const [t1, c1] = m.topics[0];
+  out.push({ icon: topicOf(t1).icon, text: `หัวข้อที่พบมากที่สุดคือ "${t1}" ${fmtN(c1)} ครั้ง (${pctOf(c1, n)} ของทั้งหมด)` });
+  if (m.topics[1]) out.push({ icon: topicOf(m.topics[1][0]).icon, text: `รองลงมาคือ "${m.topics[1][0]}" ${fmtN(m.topics[1][1])} ครั้ง (${pctOf(m.topics[1][1], n)})` });
+  const fl = m.floors.filter(([k]) => k !== 'ไม่ระบุชั้น');
+  if (fl.length) out.push({ icon: '🏢', text: `พื้นที่ที่มีเหตุการณ์มากที่สุดคือ ${fl[0][0]} — ${fmtN(fl[0][1])} ครั้ง (${pctOf(fl[0][1], n)})` });
+  if (m.bandTop >= 0 && n >= 3) out.push({ icon: '🕒', text: `ช่วงเวลาที่เกิดบ่อยที่สุดคือ ${HEAT_BAND_TXT[m.bandTop]} — ${fmtN(m.bandSum[m.bandTop])} ครั้ง (${pctOf(m.bandSum[m.bandTop], n)})` });
+  if (m.sc.unit !== 'hour' && m.elapsedDays >= 7 && m.dowTop >= 0) out.push({ icon: '📆', text: `${DOW_MON_FULL[m.dowTop]}มีเหตุการณ์รวมมากที่สุด — ${fmtN(m.dowSum[m.dowTop])} ครั้ง` });
+  if (m.sc.unit === 'day' && m.elapsedDays >= 3) {
+    const pk = m.buckets.reduce((a, b) => b.count > a.count ? b : a, m.buckets[0]);
+    if (pk && pk.count > m.avgPerDay * 1.5) out.push({ icon: '📈', text: `วันที่มีเหตุการณ์สูงสุดคือ ${fmtDateNoDay(pk.date)} — ${fmtN(pk.count)} เหตุการณ์ (${fmt1(pk.count / m.avgPerDay)} เท่าของค่าเฉลี่ย ${fmt1(m.avgPerDay)}/วัน)` });
+    const zero = m.buckets.filter(b => !b.future && !b.nodata && !b.count).length;
+    if (zero) out.push({ icon: '📭', text: `ไม่มีบันทึก ${fmtN(zero)} วัน จาก ${fmtN(m.elapsedDays)} วันในช่วงนี้` });
+  }
+  if (m.partial) out.push({ icon: 'ℹ️', text: `ระบบเริ่มมีข้อมูลวันที่ ${fmtDateNoDay(m.firstEver)} — ค่าเฉลี่ยนับเฉพาะวันตั้งแต่วันนั้น` });
+  if (m.compare) out.push({ icon: m.compare.diff > 0 ? '🔺' : m.compare.diff < 0 ? '🔻' : '⏸️', text: `เทียบช่วงก่อนหน้า — ${compareText(m.compare)}` });
+  if (m.unknownFloor) out.push({ icon: '⚠️', text: `มี ${fmtN(m.unknownFloor)} รายการไม่ระบุชั้น — ควรระบุเพื่อให้วิเคราะห์ตามพื้นที่ได้ครบ` });
+  if (m.custom) out.push({ icon: '📦', text: `หัวข้อ "อื่นๆ" (ระบุเอง) ${fmtN(m.custom)} รายการ — พิจารณาจัดเข้าหัวข้อมาตรฐาน` });
+  if (m.pending) out.push({ icon: '⏳', text: `มี ${fmtN(m.pending)} รายการยังไม่ได้ซิงก์ขึ้น Google Sheets` });
+  return out;
+}
+
+/* ---- วาดบนหน้าจอ (Tailwind) ---- */
+const heatColor = (v, max) => { if (!v) return ''; const a = 0.18 + 0.72 * (v / max); return `background:rgba(99,102,241,${a.toFixed(2)}); color:${a > 0.5 ? '#fff' : '#312e81'};`; };
+function barRows(rows, total, colorFn, maxRows = 8) {
+  if (!rows.length) return '<p class="text-sm text-slate-400 py-6 text-center">ไม่มีข้อมูล</p>';
+  const top = rows[0][1], shown = rows.slice(0, maxRows), rest = rows.slice(maxRows).reduce((s, r) => s + r[1], 0);
+  const line = (label, v, color) => `<div class="ana-bar">
+      <div class="flex items-center justify-between gap-2 text-[13px]"><span class="truncate min-w-0">${esc(label)}</span><span class="shrink-0 tabular-nums font-semibold">${fmtN(v)} <span class="text-[11px] font-normal text-slate-400">${pctOf(v, total)}</span></span></div>
+      <div class="h-2 mt-1 rounded-full bg-slate-100 dark:bg-slate-700/70 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(3, v / top * 100)}%; background:${color}"></div></div></div>`;
+  return shown.map(([k, v]) => line(k, v, colorFn(k))).join('') + (rest ? line(`อื่นๆ อีก ${rows.length - maxRows} รายการ`, rest, '#cbd5e1') : '');
+}
+function trendHtml(m) {
+  const b = m.buckets, max = m.max || 1, step = Math.max(1, Math.ceil(b.length / (window.innerWidth < 640 ? 8 : 16)));
+  const avgBase = m.sc.unit === 'hour' ? m.n / Math.max(1, b.filter(x => !x.future).length) : m.sc.unit === 'day' ? m.avgPerDay : m.n / Math.max(1, b.filter(x => !x.future).length);
+  const peak = m.max ? b.findIndex(x => x.count === m.max) : -1;
+  const bars = b.map((x, i) => `<div class="trend-col" title="${esc(x.tip)}: ${x.nodata ? 'ก่อนเริ่มใช้ระบบ' : x.future ? 'ยังไม่ถึง' : fmtN(x.count) + ' เหตุการณ์'}">
+      ${x.count ? `<span class="trend-val ${i === peak ? 'opacity-100' : ''}">${fmtN(x.count)}</span>` : ''}
+      <div class="trend-bar ${x.future || x.nodata ? 'is-future' : i === peak ? 'is-peak' : ''}" style="height:${x.future || x.nodata ? 100 : x.count ? Math.max(3, x.count / max * 100) : 0}%"></div></div>`).join('');
+  const labels = b.map((x, i) => `<span>${i % step === 0 ? esc(x.label) : ''}</span>`).join(''); // ไม่บังคับป้ายสุดท้าย กันป้ายชนกัน (29|30)
+  const unitTxt = { hour: 'ต่อชั่วโมง', day: 'ต่อวัน', month: 'ต่อเดือน' }[m.sc.unit];
+  return `<div class="trend-wrap flex-1 flex flex-col">
+      <div class="trend-plot ${b.length <= 31 ? 'few' : ''}" style="--cols:${b.length}">${bars}
+        ${m.n ? `<div class="trend-avg" style="bottom:${Math.min(100, avgBase / max * 100)}%"><span>เฉลี่ย ${fmt1(avgBase)} ${unitTxt}</span></div>` : ''}</div>
+      <div class="trend-labels" style="--cols:${b.length}">${labels}</div></div>`;
+}
+function donutSvg(rows, total, size = 168) {
+  // วงโดนัทด้วย stroke-dasharray (เส้นรอบวง 100) — html2canvas วาดได้ ต่างจาก conic-gradient
+  let acc = 0;
+  const segs = rows.map(([k, v]) => { const p = v / total * 100, s = `<circle r="15.915" cx="21" cy="21" fill="none" stroke="${topicOf(k).color}" stroke-width="6.2" stroke-dasharray="${p.toFixed(3)} ${(100 - p).toFixed(3)}" stroke-dashoffset="${(25 - acc).toFixed(3)}"/>`; acc += p; return s; }).join('');
+  return `<svg viewBox="0 0 42 42" width="${size}" height="${size}" aria-hidden="true"><circle r="15.915" cx="21" cy="21" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.2"/>${segs}</svg>`;
+}
+function renderAnalytics(list) {
+  const m = buildAnalytics(list);
+  const open = presenting || readJson(ANA_KEY, true) !== false;
+  $('anaBody').classList.toggle('hidden', !open);
+  $('btnAnaToggle').textContent = open ? '▲ ย่อ' : '▼ แสดงกราฟ';
+  $('anaScope').textContent = [m.sc.label, ...m.filters].join(' · ');
+  if (!open) return m;
+  const tile = (icon, label, value, sub, color) => `<div class="ana-tile" style="--tc:${color}"><p class="text-xs text-slate-500 dark:text-slate-400">${icon} ${label}</p>
+      <p class="mt-0.5 font-display font-bold text-2xl tabular-nums leading-tight">${value}</p><p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-snug">${sub}</p></div>`;
+  const c = m.compare;
+  const cmpVal = !c ? '—' : !c.prevCount ? (c.diff ? 'ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`;
+  const hourTop = m.sc.unit === 'hour' && m.max ? m.buckets.findIndex(x => x.count === m.max) : -1;
+  $('anaStrip').innerHTML = [
+    tile('📋', 'เหตุการณ์ในช่วงนี้', fmtN(m.n), m.sc.unit === 'hour' ? 'ใน 1 วัน' : `ใน ${fmtN(m.elapsedDays)} วัน`, '#6366f1'),
+    m.sc.unit === 'hour'
+      ? tile('⏰', 'ชั่วโมงที่พบมากสุด', hourTop >= 0 ? `${pad(hourTop)}.00 น.` : '—', hourTop >= 0 ? `${fmtN(m.max)} เหตุการณ์` : 'ไม่มีข้อมูล', '#0ea5e9')
+      : tile('📊', 'เฉลี่ยต่อวัน', fmt1(m.avgPerDay), m.partial ? `นับตั้งแต่เริ่มมีข้อมูล ${fmtShortTh(m.firstEver)}` : 'นับทุกวันในช่วง (รวมวันที่ไม่มีบันทึก)', '#0ea5e9'),
+    tile('🗓️', 'วันที่มีบันทึก', `${fmtN(m.activeDays)}${m.sc.unit === 'hour' ? '' : `<span class="text-base font-medium text-slate-400"> / ${fmtN(m.elapsedDays)}</span>`}`, 'วัน', '#10b981'),
+    tile(c && c.diff > 0 ? '🔺' : c && c.diff < 0 ? '🔻' : '⚖️', 'เทียบช่วงก่อนหน้า', cmpVal, c ? `${esc(c.label)} ${fmtN(c.prevCount)} เหตุการณ์` : (filterRange && filterMonth) ? 'เลือกช่วงวันและเดือนพร้อมกัน — ไม่เทียบ' : m.sc.prev ? 'ช่วงก่อนหน้าอยู่ก่อนเริ่มใช้ระบบ' : 'เลือก วันนี้/สัปดาห์/เดือน เพื่อเทียบ', '#f59e0b')
+  ].join('');
+  $('anaTrendUnit').textContent = { hour: 'รายชั่วโมง', day: 'รายวัน', month: 'รายเดือน' }[m.sc.unit];
+  $('anaTrend').innerHTML = m.n ? trendHtml(m) : '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีเหตุการณ์ในช่วงนี้</p>';
+  $('anaDonut').innerHTML = !m.n ? '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีข้อมูล</p>' : `<div class="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row items-center gap-4">
+      <div class="relative shrink-0">${donutSvg(m.topics, m.n)}<div class="absolute inset-0 grid place-items-center text-center"><div><p class="font-display font-bold text-2xl leading-none tabular-nums">${fmtN(m.n)}</p><p class="text-[11px] text-slate-500">เหตุการณ์</p></div></div></div>
+      <ul class="w-full space-y-1.5 min-w-0">${m.topics.map(([k, v]) => `<li><button data-topic="${esc(k)}" class="w-full flex items-center gap-2 text-left text-[13px] rounded-lg px-1.5 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-700/60 ${filterTopic === k ? 'bg-indigo-50 dark:bg-indigo-900/40' : ''}">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${topicOf(k).color}"></span><span class="truncate flex-1 min-w-0">${topicOf(k).icon} ${esc(k)}</span>
+        <span class="tabular-nums font-semibold">${fmtN(v)}</span><span class="w-12 text-right text-[11px] text-slate-400 tabular-nums">${pctOf(v, m.n)}</span></button></li>`).join('')}</ul></div>`;
+  $('anaFloor').innerHTML = barRows(m.floors, m.n, (k) => floorColorOf(k));
+  $('anaRep').innerHTML = barRows(m.reporters, m.n, () => 'linear-gradient(90deg,#8b5cf6,#ec4899)', 6);
+  $('anaHeat').innerHTML = !m.n ? '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีข้อมูล</p>' : `<div class="heat">
+      <span></span>${HEAT_BANDS.map((h, i) => `<span class="heat-h ${i === m.bandTop ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${h}</span>`).join('')}
+      ${m.heat.map((row, r) => `<span class="heat-d ${r === m.dowTop ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${DOW_MON[r]}</span>${row.map((v, c2) => `<span class="heat-c" style="${heatColor(v, m.heatMax)}" title="${DOW_MON_FULL[r]} ${HEAT_BAND_TXT[c2]}: ${fmtN(v)} เหตุการณ์">${v || ''}</span>`).join('')}`).join('')}
+    </div><p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">ยิ่งสีเข้มยิ่งเกิดบ่อย · แถว = วันในสัปดาห์ · คอลัมน์ = ช่วงเวลา 3 ชม.</p>`;
+  $('anaInsights').innerHTML = m.insights.length ? m.insights.map(x => `<li class="flex gap-2.5 items-start py-1.5"><span class="shrink-0 w-7 h-7 rounded-lg grid place-items-center bg-slate-100 dark:bg-slate-700/70">${x.icon}</span><span class="text-[13.5px] leading-6">${esc(x.text)}</span></li>`).join('')
+    : '<li class="text-sm text-slate-400 py-2">ยังไม่มีข้อมูลพอสำหรับสรุป</li>';
+  return m;
+}
+
+/* ---- KPI ด้านบน: เทียบช่วงเวลาเท่ากันเสมอ (วันนี้ถึงตอนนี้ vs เมื่อวานถึงเวลาเดียวกัน ฯลฯ) ---- */
+function kpiModel() {
+  const now = new Date(), today = startOfDay(now), wk = startOfWeek(today), ms = new Date(now.getFullYear(), now.getMonth(), 1);
+  const cnt = (s, e) => entries.reduce((k, x) => { const d = new Date(x.datetime); return k + (d >= s && d < e ? 1 : 0); }, 0);
+  const pms = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const pme = new Date(Math.min(pms.getTime() + (now - ms), ms.getTime()));
+  const series = (start, n, stepFn) => Array.from({ length: n }, (_, i) => { const s = stepFn(start, i), e = stepFn(start, i + 1); return { c: cnt(s, e), future: s > now }; });
+  const day = (s, i) => addDays(s, i), hour = (s, i) => new Date(s.getFullYear(), s.getMonth(), s.getDate(), i);
+  const monthList = entries.filter(e => monthKey(new Date(e.datetime)) === monthKey(now));
+  const dates = entries.map(e => new Date(e.datetime).getTime());
+  return {
+    total: entries.length, first: dates.length ? new Date(Math.min(...dates)) : null, days: new Set(entries.map(e => dayKey(new Date(e.datetime)))).size,
+    today: cnt(today, addDays(today, 1)), todayPrev: cnt(addDays(today, -1), new Date(now - 864e5)),
+    week: cnt(wk, addDays(wk, 7)), weekPrev: cnt(addDays(wk, -7), new Date(now - 7 * 864e5)),
+    month: monthList.length, monthPrev: cnt(pms, pme), top: countBy(monthList, e => topicOf(e.title).label)[0] || null,
+    sTotal: series(addDays(today, -13), 14, day), sToday: series(today, 24, hour), sWeek: series(wk, 7, day),
+    sMonth: series(ms, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), day)
+  };
+}
+const sparkHtml = (s) => { const mx = Math.max(1, ...s.map(x => x.c)); return s.map(x => `<i class="${x.future ? 'f' : ''}" style="height:${x.future ? 12 : Math.max(8, x.c / mx * 100)}%"></i>`).join(''); };
+function deltaHtml(cur, prev, label) {
+  if (!prev && !cur) return `<span class="kpi-delta flat">■ 0</span><span class="truncate">${label}</span>`;
+  if (!prev) return `<span class="kpi-delta up">▲ ${fmtN(cur)}</span><span class="truncate">${label} ไม่มีบันทึก</span>`;
+  const d = cur - prev, p = Math.abs(d / prev * 100);
+  return `<span class="kpi-delta ${d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}">${d > 0 ? '▲' : d < 0 ? '▼' : '■'} ${fmt1(p)}%</span><span class="truncate">${label} ${fmtN(prev)}</span>`;
+}
+
+/* ---- ภาพสรุปสำหรับแชร์ (PNG 1080px, inline style + สี hex เพื่อให้ html2canvas วาดตรง) + ข้อความ LINE ---- */
+let shareModel = null, shareBlob = null;
+function shareCardEl(m) {
+  const el = document.createElement('div');
+  const F = "font-family:'Sarabun',sans-serif;", P = "font-family:'Prompt','Sarabun',sans-serif;";
+  const top = m.topics.slice(0, 6), fl = m.floors.slice(0, 6), b = m.buckets, mx = m.max || 1;
+  const bars = (rows, colorFn) => rows.map(([k, v]) => `<div style="margin:0 0 9px;"><div style="display:flex; justify-content:space-between; font-size:15px; line-height:22px; color:#0f172a;"><span>${esc(k)}</span><b>${fmtN(v)} <span style="font-weight:400; color:#64748b; font-size:13px;">${pctOf(v, m.n)}</span></b></div>
+      <div style="height:9px; background:#eef2f7; border-radius:9px; margin-top:3px;"><div style="height:9px; border-radius:9px; width:${Math.max(3, v / rows[0][1] * 100)}%; background:${colorFn(k)};"></div></div></div>`).join('');
+  const tile = (label, value, sub, color) => `<div style="flex:1; background:#fff; border:1px solid #e2e8f0; border-top:4px solid ${color}; border-radius:14px; padding:12px 16px;">
+      <div style="font-size:14px; line-height:20px; color:#64748b;">${label}</div><div style="${P} font-size:32px; line-height:44px; font-weight:700; color:#0f172a;">${value}</div><div style="font-size:12.5px; line-height:18px; color:#64748b;">${sub}</div></div>`;
+  const c = m.compare;
+  el.style.cssText = `${F} width:1080px; background:#f1f5f9; padding:0 0 22px; color:#0f172a;`;
+  el.innerHTML = `
+    <div style="background:linear-gradient(120deg,#312e81,#4f46e5 55%,#7c3aed); padding:26px 34px; color:#fff; display:flex; align-items:center; gap:18px;">
+      <img src="${rptLogo()}" style="width:64px; height:64px; border-radius:16px;">
+      <div style="flex:1;"><div style="font-size:15px; line-height:22px; opacity:.85;">${esc(ORG_NAME)}</div>
+        <div style="${P} font-size:30px; line-height:42px; font-weight:700;">สรุปบันทึกเหตุการณ์ประจำวัน</div>
+        <div style="font-size:16px; line-height:24px; opacity:.95;">📅 ${esc(m.sc.label)}${m.filters.length ? ' · ' + esc(m.filters.join(' · ')) : ''}</div></div>
+      <div style="text-align:right; font-size:13px; line-height:20px; opacity:.85;">ข้อมูล ณ<br><b style="font-size:15px;">${sheetDate(m.at)} ${sheetTime(m.at)}</b></div>
+    </div>
+    <div style="padding:20px 34px 0; display:flex; gap:14px;">
+      ${tile('📋 เหตุการณ์ทั้งหมด', fmtN(m.n), m.sc.unit === 'hour' ? 'ใน 1 วัน' : `ใน ${fmtN(m.elapsedDays)} วัน`, '#6366f1')}
+      ${tile('📊 เฉลี่ยต่อวัน', m.sc.unit === 'hour' ? fmtN(m.n) : fmt1(m.avgPerDay), m.sc.unit === 'hour' ? 'วันนี้' : 'รวมวันที่ไม่มีบันทึก', '#0ea5e9')}
+      ${tile('🗓️ วันที่มีบันทึก', fmtN(m.activeDays), m.sc.unit === 'hour' ? 'วัน' : `จาก ${fmtN(m.elapsedDays)} วัน`, '#10b981')}
+      ${tile('⚖️ เทียบช่วงก่อนหน้า', !c ? '—' : !c.prevCount ? (c.diff ? 'ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`, c ? `${esc(c.label)} ${fmtN(c.prevCount)}` : 'ไม่มีช่วงเปรียบเทียบ', '#f59e0b')}
+    </div>
+    <div style="margin:16px 34px 0; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px 10px;">
+      <div style="${P} font-size:17px; line-height:26px; font-weight:600; color:#1e1b4b;">📈 แนวโน้ม${{ hour: 'รายชั่วโมง', day: 'รายวัน', month: 'รายเดือน' }[m.sc.unit]}</div>
+      <div style="display:flex; align-items:flex-end; gap:${b.length > 40 ? 2 : 4}px; height:150px; margin-top:8px; border-bottom:1px solid #cbd5e1;">
+        ${b.map(x => `<div style="flex:1; height:${x.future ? 0 : x.count ? Math.max(2, x.count / mx * 100) : 0}%; background:${x.count === m.max && m.max ? '#7c3aed' : '#818cf8'}; border-radius:4px 4px 0 0;"></div>`).join('')}
+      </div>
+      <div style="display:flex; gap:${b.length > 40 ? 2 : 4}px; font-size:11px; line-height:16px; color:#64748b; margin-top:3px;">${b.map((x, i) => `<div style="flex:1; text-align:center; white-space:nowrap;">${i % Math.max(1, Math.ceil(b.length / 16)) === 0 ? esc(x.label) : ''}</div>`).join('')}</div>
+    </div>
+    <div style="margin:16px 34px 0; display:flex; gap:16px;">
+      <div style="flex:1; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px;"><div style="${P} font-size:17px; line-height:26px; font-weight:600; color:#1e1b4b; margin-bottom:8px;">🏷️ หัวข้อเหตุการณ์</div>${bars(top, k => topicOf(k).color)}</div>
+      <div style="flex:1; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px;"><div style="${P} font-size:17px; line-height:26px; font-weight:600; color:#1e1b4b; margin-bottom:8px;">🏢 ชั้น / พื้นที่</div>${bars(fl, k => floorColorOf(k))}</div>
+    </div>
+    <div style="margin:16px 34px 0; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px;">
+      <div style="${P} font-size:17px; line-height:26px; font-weight:600; color:#1e1b4b; margin-bottom:4px;">💡 ข้อสังเกต</div>
+      ${m.insights.slice(0, 6).map(x => `<div style="font-size:15px; line-height:26px; color:#0f172a;">${x.icon} ${esc(x.text)}</div>`).join('')}
+    </div>
+    <div style="margin:14px 34px 0; font-size:12px; line-height:18px; color:#64748b; text-align:center;">SBK Daily Log ${APP_VERSION} · ข้อมูลจาก Google Sheets · สร้างเมื่อ ${sheetDate(m.at)} ${sheetTime(m.at)}</div>`;
+  return el;
+}
+function lineText(m) {
+  const L = [`📋 สรุปบันทึกเหตุการณ์ประจำวัน`, `🏢 ${ORG_NAME}`, `📅 ${m.sc.label}`];
+  if (m.filters.length) L.push(`🔎 ${m.filters.join(' · ')}`);
+  L.push('━━━━━━━━━━━━');
+  L.push(`📊 รวม ${fmtN(m.n)} เหตุการณ์` + (m.sc.unit === 'hour' ? '' : ` (เฉลี่ย ${fmt1(m.avgPerDay)}/วัน · มีบันทึก ${fmtN(m.activeDays)}/${fmtN(m.elapsedDays)} วัน)`));
+  if (m.compare) L.push(`⚖️ ${compareText(m.compare)}`);
+  if (m.topics.length) { L.push('', '🏷️ หัวข้อเหตุการณ์'); m.topics.slice(0, 5).forEach(([k, v], i) => L.push(`${i + 1}. ${topicOf(k).icon} ${k} — ${fmtN(v)} (${pctOf(v, m.n)})`)); }
+  const fl = m.floors.slice(0, 3); if (fl.length) L.push('', `🏢 พื้นที่: ${fl.map(([k, v]) => `${k} ${fmtN(v)}`).join(' · ')}`);
+  if (m.bandTop >= 0 && m.n) L.push(`🕒 ช่วงเวลาที่พบบ่อย: ${HEAT_BAND_TXT[m.bandTop]} (${fmtN(m.bandSum[m.bandTop])})`);
+  const extra = m.insights.filter(x => ['📈', '⚠️', '⏳'].includes(x.icon));
+  if (extra.length) { L.push('', '💡 ข้อสังเกต'); extra.forEach(x => L.push(`• ${x.text}`)); }
+  L.push('', `🕘 ข้อมูล ณ ${sheetDate(m.at)} ${sheetTime(m.at)}`);
+  return L.join('\n');
+}
+async function openShare() {
+  const list = getFiltered();
+  if (!list.length) return toast('ไม่มีเหตุการณ์ในช่วงที่เลือก — เปลี่ยนตัวกรองก่อนสร้างภาพสรุป', 'info');
+  shareModel = buildAnalytics(list); shareBlob = null;
+  $('shareText').value = lineText(shareModel);
+  $('shareImg').innerHTML = '<div class="py-16 text-center text-sm text-slate-500"><span class="spinner mr-2"></span>กำลังสร้างภาพสรุป...</div>';
+  $('btnShareSave').disabled = true;
+  openModal('shareModal');
+  if (!libsReady()) { $('shareImg').innerHTML = '<p class="py-10 text-center text-sm text-rose-600">โหลดไลบรารีสร้างภาพไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต) — ยังคัดลอกข้อความได้ตามปกติ</p>'; return; }
+  const host = $('reportHost'), el = shareCardEl(shareModel);
+  host.appendChild(el);
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    // h2cOpts ตั้งขนาดเป็น A4 (สำหรับรายงาน) จึงต้องกำหนดขนาดตามการ์ดเอง ไม่งั้นภาพถูกตัด
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const canvas = await withH2cFix(() => html2canvas(el, { ...h2cOpts(1.5), width: w, height: h, windowWidth: w, backgroundColor: '#f1f5f9' }));
+    shareBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    if (!shareBlob) throw new Error('toBlob');
+    const url = URL.createObjectURL(shareBlob);
+    $('shareImg').innerHTML = `<img src="${url}" alt="ภาพสรุป" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow">`;
+    $('btnShareSave').disabled = false;
+  } catch (e) {
+    console.error(e);
+    $('shareImg').innerHTML = '<p class="py-10 text-center text-sm text-rose-600">สร้างภาพไม่สำเร็จ กรุณาลองใหม่ (ยังคัดลอกข้อความได้)</p>';
+  } finally { el.remove(); }
+}
+function saveShareImg() {
+  if (!shareBlob) return;
+  download(`สรุปเหตุการณ์_${stamp()}.png`, shareBlob);
+  toast('บันทึกภาพสรุปแล้ว');
+}
+async function copyShareText() {
+  const t = $('shareText').value;
+  try { await navigator.clipboard.writeText(t); }
+  catch (_) { const ta = $('shareText'); ta.focus(); ta.select(); try { document.execCommand('copy'); } catch (e) { return toast('คัดลอกไม่สำเร็จ — กดค้างที่ข้อความแล้วเลือกคัดลอก', 'error'); } }
+  toast('คัดลอกข้อความสรุปแล้ว วางใน LINE ได้เลย');
+}
+
+/* ---- ส่งออก Excel (CSV UTF-8 มี BOM ให้ Excel อ่านภาษาไทยถูก) — คอลัมน์ตรงกับ Google Sheets ---- */
+function exportCsv() {
+  const list = getFiltered().slice().reverse(); // เรียงเก่า → ใหม่ แบบเดียวกับชีต
+  if (!list.length) return toast('ไม่มีรายการในช่วงที่เลือก', 'info');
+  // ช่องที่ขึ้นต้นด้วย = + - @ ใส่ ' นำหน้า กัน Excel ตีความเป็นสูตร (CSV injection)
+  const cell = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const head = ['ลำดับ', 'ว/ด/ป', 'เวลา', 'วัน', 'เดือน', 'ชั้น', 'หัวข้อเหตุการณ์', 'เหตุการณ์ประจำวัน (รายละเอียด)', 'ผู้แจ้ง', 'หมายเหตุ', 'สถานะซิงก์'];
+  const rows = list.map((e, i) => { const p = toSheetPayload(e); return [i + 1, p.date, p.time, p.weekday, p.month, e.floor ? floorLabel(e.floor) : '', p.title, p.content, p.reporter, p.note, e.sync === 'ok' ? 'ซิงก์แล้ว' : 'รอซิงก์']; });
+  const csv = '﻿' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  download(`บันทึกเหตุการณ์_${stamp()}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  toast(`ส่งออก ${fmtN(list.length)} รายการ (เปิดด้วย Excel ได้ทันที)`);
+}
+
+/* ---- โหมดนำเสนอ: แสดงเฉพาะ KPI + กราฟ เต็มจอ สำหรับประชุม ---- */
+// ระหว่างนำเสนอไม่เข้าหน้าพักจอ และดึงข้อมูลล่าสุดทุก 5 นาที (แสดงผลแบบ Command Center)
+let presentTimer = null;
+function setPresent(on) {
+  presenting = on;
+  document.body.classList.toggle('present', on);
+  if (on) {
+    try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (_) {}
+    presentTimer = setInterval(() => syncAndPull(true), 300000);
+    toast('โหมดนำเสนอ — กด ← → เปลี่ยนช่วงเวลา · Esc เพื่อออก', 'info');
+    window.scrollTo({ top: 0 });
+  } else {
+    clearInterval(presentTimer); presentTimer = null;
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
+  }
+  renderList();
+}
+const RANGE_ORDER = ['today', 'yesterday', 'week', 'month', ''];
+function stepRange(dir) {
+  const i = RANGE_ORDER.indexOf(filterRange);
+  filterRange = RANGE_ORDER[(i + dir + RANGE_ORDER.length) % RANGE_ORDER.length];
+  renderFilters(); renderList();
+}
+const anyFilter = () => !!(searchText.trim() || filterRange || filterMonth || filterReporter || filterFloor || filterTopic);
+function clearFilters() {
+  searchText = ''; filterRange = ''; filterMonth = ''; filterReporter = ''; filterFloor = ''; filterTopic = '';
+  $('searchInput').value = '';
+  renderFilters(); renderList();
+}
+
 /* ---------- 8) Modal ---------- */
-const MODALS = ['entryModal', 'detailModal', 'reportModal', 'confirmModal', 'sheetModal', 'iosModal'];
+const MODALS = ['entryModal', 'detailModal', 'reportModal', 'confirmModal', 'sheetModal', 'iosModal', 'shareModal'];
 function openModal(id) {
   const el = $(id);
   el.classList.remove('hidden'); el.classList.add('flex');
@@ -2061,7 +2583,7 @@ function hideSplash() {
 function markActive() { lastActive = Date.now(); }
 // ตรวจด้วย setInterval + เวลาจริง แทน setTimeout ยาวๆ เพราะเบราว์เซอร์มือถือหน่วงตัวจับเวลาเมื่อพับจอ/สลับแอป
 function checkIdle() {
-  if (splashMode || !settings.idleMin) return;
+  if (splashMode || !settings.idleMin || presenting || rptBusy) return;
   if (Date.now() - lastActive >= settings.idleMin * 60000) showSplash('idle');
 }
 function initIdle() {
@@ -2077,9 +2599,10 @@ function initIdle() {
 function initLiveClock() {
   const t = () => { const d = new Date(); $('liveClock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} น.`; };
   t(); setInterval(t, 1000);
+  setInterval(() => { if (!document.hidden && !splashMode) renderStats(); }, 60000);
   // อัปเดตป้ายวันที่และ KPI "วันนี้" เมื่อข้ามเที่ยงคืน (แอปมักเปิดค้างข้ามวันที่จุดปฏิบัติงาน)
   let day = new Date().getDate();
-  setInterval(() => { const d = new Date(); if (d.getDate() !== day) { day = d.getDate(); $('todayLabel').textContent = fmtDate(d); renderStats(); } }, 30000);
+  setInterval(() => { const d = new Date(); if (d.getDate() !== day) { day = d.getDate(); $('todayLabel').textContent = fmtDate(d); render(); } }, 30000);
 }
 
 /* ---------- 16) พื้นหลังเคลื่อนไหว (Particle network) ---------- */
@@ -2157,6 +2680,32 @@ function handleEvents() {
   $('filterTopic').onchange = (e) => { filterTopic = e.target.value; renderList(); };
   $('filterMonth').onchange = (e) => { filterMonth = e.target.value; renderList(); };
   $('rangeChips').onclick = (ev) => { const b = ev.target.closest('[data-range]'); if (b) { filterRange = b.dataset.range; renderFilters(); renderList(); } };
+  $('btnCsv').onclick = exportCsv;
+  $('btnClear').onclick = clearFilters;
+  $('btnShare').onclick = openShare;
+  $('btnShareSave').onclick = saveShareImg;
+  $('btnShareCopy').onclick = copyShareText;
+  $('btnPresent').onclick = () => setPresent(true);
+  $('btnExitPresent').onclick = () => setPresent(false);
+  $('btnAnaToggle').onclick = () => { writeJson(ANA_KEY, readJson(ANA_KEY, true) === false); renderList(); };
+  $('anaDonut').onclick = (ev) => { const b = ev.target.closest('[data-topic]'); if (b) { filterTopic = filterTopic === b.dataset.topic ? '' : b.dataset.topic; renderFilters(); renderList(); } };
+  // ออกจากเต็มจอด้วยปุ่มของเบราว์เซอร์ (Esc) → ออกจากโหมดนำเสนอด้วย
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting) setPresent(false); });
+  let rsT = 0; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => renderAnalytics(getFiltered()), 250); });
+  // คีย์ลัด (ไม่ทำงานขณะพิมพ์ในช่องกรอก หรือมีหน้าต่างเปิดอยู่)
+  document.addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || splashMode) return;
+    const tag = (ev.target.tagName || '').toLowerCase();
+    if (['input', 'textarea', 'select'].includes(tag) || ev.target.isContentEditable) return;
+    if (MODALS.some(id => !$(id).classList.contains('hidden'))) return;
+    if (presenting && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.preventDefault(); return stepRange(ev.key === 'ArrowRight' ? 1 : -1); }
+    if (presenting && ev.key === 'Escape') return setPresent(false);
+    if (presenting) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'n') { ev.preventDefault(); openForm(); }
+    else if (ev.key === '/') { ev.preventDefault(); $('searchInput').focus(); }
+    else if (k === 'p') { ev.preventDefault(); setPresent(true); }
+  });
   $('topicSummary').onclick = (ev) => { const b = ev.target.closest('[data-topic]'); if (b) { filterTopic = filterTopic === b.dataset.topic ? '' : b.dataset.topic; renderFilters(); renderList(); } };
   $('fTopic').onchange = toggleOtherTitle;
   $('fFloor').onchange = () => toggleNewInput('fFloor', 'fFloorNew');
@@ -2168,7 +2717,7 @@ function handleEvents() {
 
   document.addEventListener('click', (ev) => { const c = ev.target.closest('[data-close]'); if (c) closeModal(c.dataset.close); });
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') ['iosModal', 'confirmModal', 'sheetModal', 'detailModal', 'reportModal', 'entryModal'].forEach(id => { if (!$(id).classList.contains('hidden')) closeModal(id); });
+    if (ev.key === 'Escape') ['iosModal', 'confirmModal', 'sheetModal', 'shareModal', 'detailModal', 'reportModal', 'entryModal'].forEach(id => { if (!$(id).classList.contains('hidden')) closeModal(id); });
   });
   window.addEventListener('online', () => syncAndPull(true));
   // แท็บอื่นในเครื่องเดียวกันบันทึกข้อมูล → รวมรายการใหม่เข้ามาแสดงทันที
