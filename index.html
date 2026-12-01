@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SBK บันทึกเหตุการณ์ประจำวัน v15 | Daily Log</title>
+<title>SBK บันทึกเหตุการณ์ประจำวัน v16 | Daily Log</title>
 <!--
-  SBK_Daily_Log_v15.html — สมุดบันทึกเหตุการณ์ประจำวัน (เหตุการณ์ทั่วไปในพื้นที่)
+  SBK_Daily_Log_v16.html — สมุดบันทึกเหตุการณ์ประจำวัน (เหตุการณ์ทั่วไปในพื้นที่)
+  v16: • สีเปอร์เซ็นต์ขึ้น/ลงถูกต้องทุกจุด: ขึ้น ▲ = เขียว · ลง ▼ = แดง (การ์ด KPI, แผงวิเคราะห์, ภาพแชร์, ใบรายงาน A4)
+       • แก้ "สร้าง PDF ไม่สำเร็จ: createPattern … width or height of 0": กล่องพื้นไล่สีที่เล็กกว่า 1px (เกิดจากการปัดเศษตามสเกลจอ/ซูม/ฟอนต์)
+         ถูกเปลี่ยนเป็นสีเรียบก่อนวาด + ถ้ายังผิดพลาด วาดหน้านั้นใหม่อัตโนมัติแบบสีเรียบทั้งหน้า (ได้ไฟล์เสมอ) · เส้นท้ายรายงานมีความกว้างขั้นต่ำ
   v15: • ลูกเล่นอนิเมชัน: ตัวเลข KPI นับขึ้น + การ์ดเรืองแสงเมื่อยอดเพิ่ม · การ์ดไล่กันขึ้นตอนเข้าแอป · การ์ดเอียงตามเมาส์
        • กราฟงอก (แท่งแนวโน้ม/แถบชั้น-ผู้แจ้ง/วงโดนัท/ฮีตแมป) เมื่อเปลี่ยนช่วงหรือตัวกรอง (ไม่เล่นซ้ำตอนพิมพ์ค้นหา)
        • แถวตารางค่อย ๆ ปรากฏ · ส่วนต่าง ๆ เลื่อนขึ้นเมื่อเลื่อนจอถึง · คลื่นเมื่อกดปุ่ม · เครื่องหมายถูก+ประกายเมื่อบันทึกสำเร็จ
@@ -162,7 +165,7 @@
   @media (max-width: 639px) { .kpi-ico { width: 34px; height: 34px; font-size: 16px; border-radius: 11px; } .kpi-card { padding: .85rem .85rem .75rem; } }
   .kpi-sub { margin-top: .6rem; display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: 11.5px; line-height: 1.4; color: rgba(255,255,255,.92); white-space: nowrap; }
   .kpi-delta { flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
-  .kpi-delta.up { color: #c2410c; } .kpi-delta.down { color: #047857; } .kpi-delta.flat { color: #475569; }
+  .kpi-delta.up { color: #047857; } .kpi-delta.down { color: #dc2626; } .kpi-delta.flat { color: #475569; } /* ขึ้น = เขียว · ลง = แดง */
   .kpi-spark { margin-top: .6rem; height: 26px; display: flex; align-items: flex-end; gap: 2px; }
   .kpi-spark i { flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: rgba(255,255,255,.85); }
   .kpi-spark i.f { background: rgba(255,255,255,.22); }
@@ -279,7 +282,7 @@
     <div id="spBarWrap" class="mt-8 px-10"><div id="spBar" class="sp-bar"><i></i></div></div>
     <p id="spHint" class="sp-hint text-xs text-white/60 mt-4">กำลังเข้าสู่ระบบ... แตะเพื่อเข้าทันที</p>
   </div>
-  <p class="absolute bottom-3 inset-x-0 text-center text-[11px] text-white/35">SBK Daily Log v15</p>
+  <p class="absolute bottom-3 inset-x-0 text-center text-[11px] text-white/35">SBK Daily Log v16</p>
 </div>
 
 <!-- ================= พื้นหลังเคลื่อนไหว ================= -->
@@ -463,7 +466,7 @@
   </section>
 </main>
 
-<footer class="no-present text-center text-xs text-slate-500 dark:text-slate-400 py-8">SBK Daily Log v15 · ข้อมูลซิงก์กับ Google Sheets อัตโนมัติ (ส่งขึ้นและดึงกลับ) · แนะนำให้สำรอง JSON เป็นระยะ<br><span class="opacity-80">คีย์ลัด: <kbd>N</kbd> บันทึกใหม่ · <kbd>/</kbd> ค้นหา · <kbd>P</kbd> โหมดนำเสนอ</span></footer>
+<footer class="no-present text-center text-xs text-slate-500 dark:text-slate-400 py-8">SBK Daily Log v16 · ข้อมูลซิงก์กับ Google Sheets อัตโนมัติ (ส่งขึ้นและดึงกลับ) · แนะนำให้สำรอง JSON เป็นระยะ<br><span class="opacity-80">คีย์ลัด: <kbd>N</kbd> บันทึกใหม่ · <kbd>/</kbd> ค้นหา · <kbd>P</kbd> โหมดนำเสนอ</span></footer>
 </div>
 
 <!-- ================= Modal: เพิ่ม/แก้ไขบันทึก (ช่องตรงกับหัวคอลัมน์ในชีต) ================= -->
@@ -697,7 +700,7 @@
    ===================================================================== */
 
 /* ---------- 1) ค่าคงที่ ---------- */
-const APP_VERSION  = 'v15';
+const APP_VERSION  = 'v16';
 // เวอร์ชัน Code.gs ที่ต้องมี: เขียนข้อมูล (9 คอลัมน์) ได้ตั้งแต่ v5, ดึงข้อมูลกลับจากชีตได้ตั้งแต่ v6
 const BACKEND_MIN_WRITE = 5, BACKEND_MIN_PULL = 6;
 // Web App URL ของ Code.gs — ฝังถาวร ทุกเครื่องที่เปิดแอปจะส่ง/ดึงข้อมูลจากชีตเดียวกัน
@@ -1401,11 +1404,13 @@ function buildAnalytics(list) {
   const firstEver = entries.length ? startOfDay(new Date(Math.min(...entries.map(e => new Date(e.datetime).getTime())))) : startOfDay(now);
   const effStart = sc.start < firstEver ? firstEver : sc.start;
   const buckets = buildBuckets(list, sc);
-  buckets.forEach(x => { if (x.date && x.date < firstEver) x.nodata = true; });
+  buckets.forEach(x => { if (x.date && x.date < firstEver) x.nodata = true; if (x.count) x.future = false; }); // แท่งที่มีข้อมูลแสดงเสมอ แม้เป็นเวลาอนาคต
   const max = Math.max(0, ...buckets.map(x => x.count));
   // จำนวนวันที่ผ่านไปจริงในช่วง (รวมวันนี้) — ใช้เป็นตัวหารค่าเฉลี่ยต่อวัน วันในอนาคตไม่ถูกนับ
   // = จำนวนวันปฏิทินตั้งแต่วันเริ่มถึงวันสุดท้ายที่ผ่านมาแล้ว (งวดที่จบแล้ว = ถึงวันสุดท้ายของงวด)
-  const lastDay = startOfDay(sc.cut >= sc.end ? addDays(sc.end, -1) : sc.cut);
+  let lastDay = startOfDay(sc.cut >= sc.end ? addDays(sc.end, -1) : sc.cut);
+  // มีบันทึกที่เวลาเลยปัจจุบันในช่วงนี้ → นับถึงวันนั้นด้วย (กัน "วันที่มีบันทึก 2 / 1")
+  if (list.length) { const ld = startOfDay(new Date(list[0].datetime)); if (ld > lastDay && ld < sc.end) lastDay = ld; }
   const elapsedDays = sc.unit === 'hour' ? 1 : Math.max(1, Math.round((lastDay - effStart) / 864e5) + 1);
   const activeDays = new Set(list.map(e => dayKey(new Date(e.datetime)))).size;
   const topics = countBy(list, e => topicOf(e.title).label);
@@ -1456,7 +1461,7 @@ function buildInsights(m) {
     if (zero) out.push({ icon: '📭', text: `ไม่มีบันทึก ${fmtN(zero)} วัน จาก ${fmtN(m.elapsedDays)} วันในช่วงนี้` });
   }
   if (m.partial) out.push({ icon: 'ℹ️', text: `ระบบเริ่มมีข้อมูลวันที่ ${fmtDateNoDay(m.firstEver)} — ค่าเฉลี่ยนับเฉพาะวันตั้งแต่วันนั้น` });
-  if (m.compare) out.push({ icon: m.compare.diff > 0 ? '🔺' : m.compare.diff < 0 ? '🔻' : '⏸️', text: `เทียบช่วงก่อนหน้า — ${compareText(m.compare)}` });
+  if (m.compare) out.push({ icon: m.compare.diff > 0 ? '⬆️' : m.compare.diff < 0 ? '⬇️' : '⏸️', text: `เทียบช่วงก่อนหน้า — ${compareText(m.compare)}` });
   if (m.unknownFloor) out.push({ icon: '⚠️', text: `มี ${fmtN(m.unknownFloor)} รายการไม่ระบุชั้น — ควรระบุเพื่อให้วิเคราะห์ตามพื้นที่ได้ครบ` });
   if (m.custom) out.push({ icon: '📦', text: `หัวข้อ "อื่นๆ" (ระบุเอง) ${fmtN(m.custom)} รายการ — พิจารณาจัดเข้าหัวข้อมาตรฐาน` });
   if (m.pending) out.push({ icon: '⏳', text: `มี ${fmtN(m.pending)} รายการยังไม่ได้ซิงก์ขึ้น Google Sheets` });
@@ -1508,7 +1513,8 @@ function renderAnalytics(list) {
   const tile = (icon, label, value, sub, color) => `<div class="ana-tile" style="--tc:${color}"><p class="text-xs text-slate-500 dark:text-slate-400">${icon} ${label}</p>
       <p class="mt-0.5 font-display font-bold text-2xl tabular-nums leading-tight">${value}</p><p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-snug">${sub}</p></div>`;
   const c = m.compare;
-  const cmpVal = !c ? '—' : !c.prevCount ? (c.diff ? 'ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`;
+  const cmpColor = !c || !c.diff ? '' : c.diff > 0 ? 'color:#059669' : 'color:#dc2626'; // ขึ้น = เขียว · ลง = แดง
+  const cmpVal = !c ? '—' : `<span style="${cmpColor}">${!c.prevCount ? (c.diff ? '▲ ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`}</span>`;
   const hourTop = m.sc.unit === 'hour' && m.max ? m.buckets.findIndex(x => x.count === m.max) : -1;
   $('anaStrip').innerHTML = [
     tile('📋', 'เหตุการณ์ในช่วงนี้', `<span data-count="${m.n}">${fmtN(m.n)}</span>`, m.sc.unit === 'hour' ? 'ใน 1 วัน' : `ใน ${fmtN(m.elapsedDays)} วัน`, '#6366f1'),
@@ -1516,7 +1522,7 @@ function renderAnalytics(list) {
       ? tile('⏰', 'ชั่วโมงที่พบมากสุด', hourTop >= 0 ? `${pad(hourTop)}.00 น.` : '—', hourTop >= 0 ? `${fmtN(m.max)} เหตุการณ์` : 'ไม่มีข้อมูล', '#0ea5e9')
       : tile('📊', 'เฉลี่ยต่อวัน', `<span data-count="${m.avgPerDay}" data-dec="1">${fmt1(m.avgPerDay)}</span>`, m.partial ? `นับตั้งแต่เริ่มมีข้อมูล ${fmtShortTh(m.firstEver)}` : 'นับทุกวันในช่วง (รวมวันที่ไม่มีบันทึก)', '#0ea5e9'),
     tile('🗓️', 'วันที่มีบันทึก', `<span data-count="${m.activeDays}">${fmtN(m.activeDays)}</span>${m.sc.unit === 'hour' ? '' : `<span class="text-base font-medium text-slate-400"> / ${fmtN(m.elapsedDays)}</span>`}`, 'วัน', '#10b981'),
-    tile(c && c.diff > 0 ? '🔺' : c && c.diff < 0 ? '🔻' : '⚖️', 'เทียบช่วงก่อนหน้า', cmpVal, c ? `${esc(c.label)} ${fmtN(c.prevCount)} เหตุการณ์` : (filterRange && filterMonth) ? 'เลือกช่วงวันและเดือนพร้อมกัน — ไม่เทียบ' : m.sc.prev ? 'ช่วงก่อนหน้าอยู่ก่อนเริ่มใช้ระบบ' : 'เลือก วันนี้/สัปดาห์/เดือน เพื่อเทียบ', '#f59e0b')
+    tile('⚖️', 'เทียบช่วงก่อนหน้า', cmpVal, c ? `${esc(c.label)} ${fmtN(c.prevCount)} เหตุการณ์` : (filterRange && filterMonth) ? 'เลือกช่วงวันและเดือนพร้อมกัน — ไม่เทียบ' : m.sc.prev ? 'ช่วงก่อนหน้าอยู่ก่อนเริ่มใช้ระบบ' : 'เลือก วันนี้/สัปดาห์/เดือน เพื่อเทียบ', '#f59e0b')
   ].join('');
   $('anaTrendUnit').textContent = { hour: 'รายชั่วโมง', day: 'รายวัน', month: 'รายเดือน' }[m.sc.unit];
   $('anaTrend').innerHTML = m.n ? trendHtml(m) : '<p class="text-sm text-slate-400 py-10 text-center">ไม่มีเหตุการณ์ในช่วงนี้</p>';
@@ -1588,7 +1594,7 @@ function shareCardEl(m) {
       ${tile('📋 เหตุการณ์ทั้งหมด', fmtN(m.n), m.sc.unit === 'hour' ? 'ใน 1 วัน' : `ใน ${fmtN(m.elapsedDays)} วัน`, '#6366f1')}
       ${tile('📊 เฉลี่ยต่อวัน', m.sc.unit === 'hour' ? fmtN(m.n) : fmt1(m.avgPerDay), m.sc.unit === 'hour' ? 'วันนี้' : 'รวมวันที่ไม่มีบันทึก', '#0ea5e9')}
       ${tile('🗓️ วันที่มีบันทึก', fmtN(m.activeDays), m.sc.unit === 'hour' ? 'วัน' : `จาก ${fmtN(m.elapsedDays)} วัน`, '#10b981')}
-      ${tile('⚖️ เทียบช่วงก่อนหน้า', !c ? '—' : !c.prevCount ? (c.diff ? 'ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`, c ? `${esc(c.label)} ${fmtN(c.prevCount)}` : 'ไม่มีช่วงเปรียบเทียบ', '#f59e0b')}
+      ${tile('⚖️ เทียบช่วงก่อนหน้า', !c ? '—' : `<span style="color:${!c.diff ? '#0f172a' : c.diff > 0 ? '#059669' : '#dc2626'};">${!c.prevCount ? (c.diff ? '▲ ใหม่' : '0') : `${c.diff > 0 ? '▲' : c.diff < 0 ? '▼' : '■'} ${fmt1(Math.abs(c.pct))}%`}</span>`, c ? `${esc(c.label)} ${fmtN(c.prevCount)}` : 'ไม่มีช่วงเปรียบเทียบ', '#f59e0b')}
     </div>
     <div style="margin:16px 34px 0; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:14px 18px 10px;">
       <div style="${P} font-size:17px; line-height:26px; font-weight:600; color:#1e1b4b;">📈 แนวโน้ม${{ hour: 'รายชั่วโมง', day: 'รายวัน', month: 'รายเดือน' }[m.sc.unit]}</div>
@@ -1637,7 +1643,7 @@ async function openShare() {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     // h2cOpts ตั้งขนาดเป็น A4 (สำหรับรายงาน) จึงต้องกำหนดขนาดตามการ์ดเอง ไม่งั้นภาพถูกตัด
     const w = el.offsetWidth, h = el.offsetHeight;
-    const canvas = await withH2cFix(() => html2canvas(el, { ...h2cOpts(1.5), width: w, height: h, windowWidth: w, backgroundColor: '#f1f5f9' }));
+    const canvas = await withH2cFix(() => h2cSafe(el, { ...h2cOpts(1.5), width: w, height: h, windowWidth: w, backgroundColor: '#f1f5f9' }));
     shareBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     if (!shareBlob) throw new Error('toBlob');
     const url = URL.createObjectURL(shareBlob);
@@ -2209,7 +2215,7 @@ function changeTxt(cur, prev) {
   if (!prev) return { t: `+${cur} (ช่วงก่อนไม่มี)`, c: '#dc2626' };
   const diff = cur - prev, pc = (diff / prev * 100);
   if (!diff) return { t: 'เท่าเดิม (0.0%)', c: C.muted };
-  return { t: `${diff > 0 ? '▲ +' : '▼ '}${diff} (${diff > 0 ? '+' : ''}${pc.toFixed(1)}%)`, c: diff > 0 ? '#dc2626' : '#059669' };
+  return { t: `${diff > 0 ? '▲ +' : '▼ '}${diff} (${diff > 0 ? '+' : ''}${pc.toFixed(1)}%)`, c: diff > 0 ? '#059669' : '#dc2626' }; // ขึ้น = เขียว · ลง = แดง
 }
 const RS = {
   box: `border:1px solid ${C.line}; border-radius:10px; padding:8px 10px; background:#fff;`,
@@ -2366,7 +2372,7 @@ function dayRow(d, items, cols) {
 }
 // ท้ายรายงาน (แทนช่องลงนาม): สรุปจำนวน + เวลาที่ออกรายงาน
 function rptEnd(m) {
-  const line = `<div style="flex:1; height:1px; background:linear-gradient(90deg, transparent, ${C.line}, transparent);"></div>`;
+  const line = `<div style="flex:1 1 0; min-width:24px; height:1px; background:linear-gradient(90deg, transparent, ${C.line}, transparent);"></div>`;
   return `<div style="display:flex; align-items:center; gap:12px; margin-top:12px; font-size:11px; line-height:18px; color:${C.muted};">${line}
     <span>✦ สิ้นสุดรายงาน · รวม <b style="color:${C.indigo};">${m.list.length.toLocaleString('th-TH')}</b> เหตุการณ์ · ข้อมูล ณ ${sheetDate(new Date())} ${sheetTime(new Date())} ✦</span>${line}</div>`;
 }
@@ -2537,10 +2543,41 @@ const rptFileName = (m) => `รายงานบันทึกเหตุก�
 const libsReady = () => typeof html2canvas !== 'undefined' && window.jspdf && window.jspdf.jsPDF;
 // ทำไมต้อง onclone: Tailwind (preflight) ตั้ง img { display:block } ทำให้ html2canvas วัดเส้นฐาน (baseline) ของฟอนต์ผิด
 // ตัวอักษรทั้งหน้าจึงถูกวาดต่ำลงหลายพิกเซล (ข้อความหลุดออกจากป้าย/วงกลม) — คืนค่า img เป็น inline เฉพาะในสำเนาที่ใช้วาดภาพ
-const h2cOpts = (scale) => ({
+// html2canvas วาดพื้นไล่สี/ภาพพื้นหลังโดยสร้าง canvas ขนาดเท่ากล่อง — กล่องที่เหลือไม่ถึง 1px หลังปัดเศษ
+// (ขึ้นกับสเกลจอ Windows 125–150%, ซูมเบราว์เซอร์, ความกว้างฟอนต์) จะได้ canvas กว้าง/สูง 0 แล้ว createPattern ล้มทั้งไฟล์
+// จึงเปลี่ยนกล่องเหล่านั้นเป็นสีเรียบในสำเนาที่ใช้วาดเท่านั้น (หน้าจอจริงไม่เปลี่ยน) · all=true = เปลี่ยนทุกกล่อง (ใช้ตอนวาดซ้ำ)
+function flattenBackgrounds(doc, root, all = false) {
+  const win = doc.defaultView || window;
+  const els = root ? [root, ...root.querySelectorAll('*')] : [...doc.querySelectorAll('body *')];
+  let n = 0;
+  els.forEach(el => {
+    const cs = win.getComputedStyle(el);
+    if (!cs || cs.backgroundImage === 'none') return;
+    const r = el.getBoundingClientRect();
+    if (!all && r.width >= 1 && r.height >= 1) return;
+    const first = cs.backgroundImage.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i); // สีแรกของไล่สี ใช้เป็นสีเรียบแทน
+    el.style.setProperty('background-image', 'none', 'important');
+    if (first && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) && !/rgba\([^)]*,\s*0\)$/.test(first[0])) el.style.setProperty('background-color', first[0], 'important');
+    n++;
+  });
+  return n;
+}
+const h2cOpts = (scale, flatAll = false) => ({
   scale, useCORS: true, backgroundColor: '#ffffff', width: RPT_W, height: RPT_H, windowWidth: RPT_W, logging: false,
-  onclone: (doc) => { const s = doc.createElement('style'); s.textContent = 'img{display:inline-block !important;}'; doc.head.appendChild(s); }
+  onclone: (doc, ref) => {
+    const s = doc.createElement('style'); s.textContent = 'img{display:inline-block !important;}'; doc.head.appendChild(s);
+    try { flattenBackgrounds(doc, ref && ref.nodeType === 1 ? ref : null, flatAll); } catch (e) { console.warn('flattenBackgrounds', e); }
+  }
 });
+// วาดด้วย html2canvas; ถ้าล้ม (เช่น createPattern) วาดหน้านั้นใหม่แบบสีเรียบทั้งหน้า → ผู้ใช้ได้ไฟล์เสมอ
+async function h2cSafe(el, opts) {
+  try { return await html2canvas(el, opts); }
+  catch (e) {
+    console.warn('html2canvas ล้ม — วาดใหม่แบบสีเรียบ', e);
+    const base = opts.onclone;
+    return await html2canvas(el, { ...opts, onclone: (doc, ref) => { base && base(doc, ref); flattenBackgrounds(doc, ref && ref.nodeType === 1 ? ref : null, true); } });
+  }
+}
 // วาดทีละหน้าแล้วส่งต่อทันที (ไม่เก็บทุกหน้าไว้พร้อมกัน) — รายงานรายเดือนหลายสิบหน้าจะไม่กินหน่วยความจำจนเบราว์เซอร์มือถือค้าง
 // html2canvas วัด baseline ฟอนต์ด้วย <img> ชั่วคราวใน document หลัก — Tailwind preflight (img{display:block; vertical-align:middle})
 // ทำให้ค่าวัดเพี้ยน ข้อความในไฟล์จึงต่ำกว่ากล่องสี ~8px → ใส่สไตล์แก้เฉพาะช่วงที่จับภาพ แล้วถอดออก
@@ -2558,7 +2595,7 @@ async function capturePagesInner(m, onPage) {
   const scale = pages.length > 12 ? 1.5 : 2;
   for (let i = 0; i < pages.length; i++) {
     markActive(); // กันพักหน้าจอระหว่างสร้างไฟล์
-    const c = await html2canvas(pages[i], h2cOpts(scale));
+    const c = await h2cSafe(pages[i], h2cOpts(scale));
     await onPage(c, i, pages.length);
     c.width = c.height = 0; // คืนหน่วยความจำ
   }
